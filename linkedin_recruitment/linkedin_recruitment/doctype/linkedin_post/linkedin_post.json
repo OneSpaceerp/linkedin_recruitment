@@ -76,7 +76,8 @@
    "label": "Post on LinkedIn",
    "options": "URL",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "length": 500
   },
   {
    "fieldname": "post_urn",
@@ -123,7 +124,8 @@
    "fieldname": "link_url",
    "fieldtype": "Data",
    "label": "Link",
-   "options": "URL"
+   "options": "URL",
+   "length": 500
   },
   {
    "fieldname": "link_title",
@@ -151,7 +153,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-06 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Recruitment",
  "name": "LinkedIn Post",

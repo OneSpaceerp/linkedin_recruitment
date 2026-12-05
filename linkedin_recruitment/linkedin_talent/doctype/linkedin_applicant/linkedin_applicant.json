@@ -127,7 +127,8 @@
    "fieldname": "profile_url",
    "fieldtype": "Data",
    "label": "LinkedIn Profile",
-   "options": "URL"
+   "options": "URL",
+   "length": 500
   },
   {
    "fieldname": "member_urn",
@@ -188,7 +189,8 @@
   {
    "fieldname": "headline",
    "fieldtype": "Data",
-   "label": "Headline"
+   "label": "Headline",
+   "length": 500
   },
   {
    "fieldname": "skills",
@@ -255,7 +257,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-06 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Talent",
  "name": "LinkedIn Applicant",

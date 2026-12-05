@@ -94,13 +94,13 @@ def custom_fields():
          "no_copy": 1, "insert_after": f"{PREFIX}column", "in_standard_filter": 1},
         {"fieldname": f"{PREFIX}job_posting", "fieldtype": "Link", "label": "LinkedIn Job Posting",
          "options": "LinkedIn Job Posting", "read_only": 1, "no_copy": 1, "insert_after": f"{PREFIX}status"},
-        {"fieldname": f"{PREFIX}job_url", "fieldtype": "Data", "label": "LinkedIn Job", "options": "URL",
+        {"fieldname": f"{PREFIX}job_url", "fieldtype": "Data", "label": "LinkedIn Job", "options": "URL", "length": 500,
          "read_only": 1, "no_copy": 1, "insert_after": f"{PREFIX}job_posting"},
     ]
     applicant = [
         {"fieldname": f"{PREFIX}section", "fieldtype": "Section Break", "label": "LinkedIn", "collapsible": 1,
          "insert_after": _last_field("Job Applicant")},
-        {"fieldname": f"{PREFIX}profile_url", "fieldtype": "Data", "label": "LinkedIn Profile", "options": "URL",
+        {"fieldname": f"{PREFIX}profile_url", "fieldtype": "Data", "label": "LinkedIn Profile", "options": "URL", "length": 500,
          "insert_after": f"{PREFIX}section"},
         {"fieldname": f"{PREFIX}column", "fieldtype": "Column Break", "insert_after": f"{PREFIX}profile_url"},
         {"fieldname": f"{PREFIX}applicant", "fieldtype": "Link", "label": "LinkedIn Applicant",

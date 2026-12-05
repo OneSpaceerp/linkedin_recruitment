@@ -93,7 +93,7 @@
   },
   {
    "fieldname": "picture_url",
-   "fieldtype": "Data",
+   "fieldtype": "Small Text",
    "label": "Picture URL",
    "read_only": 1,
    "hidden": 1
@@ -153,7 +153,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-06 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Recruitment",
  "name": "LinkedIn Account",

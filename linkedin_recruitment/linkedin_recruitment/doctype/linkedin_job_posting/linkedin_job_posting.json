@@ -84,7 +84,8 @@
    "fieldtype": "Data",
    "label": "LinkedIn Job",
    "options": "URL",
-   "read_only": 1
+   "read_only": 1,
+   "length": 500
   },
   {
    "fieldname": "applicants",
@@ -159,7 +160,8 @@
    "fieldtype": "Data",
    "label": "Apply URL",
    "options": "URL",
-   "reqd": 1
+   "reqd": 1,
+   "length": 500
   },
   {
    "fieldname": "sync_section",
@@ -238,7 +240,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-06 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Recruitment",
  "name": "LinkedIn Job Posting",
