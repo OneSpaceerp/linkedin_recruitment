@@ -9,7 +9,9 @@ frappe.ui.form.on("LinkedIn Account", {
 			frm.set_intro(__("Save, then click Connect to sign in with the LinkedIn member who manages your company page."));
 			return;
 		}
-		frm.add_custom_button(frm.doc.status === "Connected" ? __("Reconnect") : __("Connect"), () => {
+		frm.add_custom_button(frm.doc.status === "Connected" ? __("Reconnect") : __("Connect"), async () => {
+			// connect with what is on screen: Connected Through decides which LinkedIn app signs in
+			if (frm.is_dirty()) await frm.save();
 			frappe
 				.call({ method: "linkedin_recruitment.api.admin.connect_account", args: { account: frm.doc.name }, freeze: true })
 				.then(({ message: url }) => url && (window.location.href = url));

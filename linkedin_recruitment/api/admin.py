@@ -101,7 +101,9 @@ def reload_organizations(account):
     _manager()
     token, doc = member_token(account)
     if not oauth.load_organizations(doc, token):
-        frappe.throw(_("LinkedIn did not allow reading this member's company pages. Connect again with the Community Management scopes."))
+        frappe.throw(_("LinkedIn did not allow reading this member's company pages. This needs an account connected "
+                       "through the Page Posting App after LinkedIn approved the Community Management API on it "
+                       "(Granted Scopes then include rw_organization_admin). Granted now: {0}").format(doc.scopes or "-"))
     doc.save()
     return [o.as_dict() for o in doc.organizations]
 

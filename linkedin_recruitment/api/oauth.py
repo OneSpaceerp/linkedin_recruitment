@@ -49,8 +49,15 @@ def callback(code=None, state=None, error=None, error_description=None, **kwargs
     account = data.get("account")
     desk = f"/desk/linkedin-account/{quote(account)}" if account else "/desk/linkedin-account"
     if error or not code:
-        frappe.msgprint(_("LinkedIn did not connect: {0}").format(error_description or error or _("cancelled")))
-        _redirect(desk)
+        if error == "unauthorized_scope_error":
+            reason = _("LinkedIn refused the requested permissions ({0}). The LinkedIn app this account connects "
+                       "through does not have the product that grants them yet. For posting as the company page, "
+                       "the Community Management API must be approved on the Page Posting App.").format(
+                           error_description or error)
+        else:
+            reason = error_description or error or _("cancelled")
+        frappe.respond_as_web_page(_("LinkedIn did not connect"), reason, http_status_code=400, indicator_color="red",
+                                   primary_action=desk, primary_label=_("Back to the account"))
         return
     try:
         doc = oauth.connect_account(code, data)
