@@ -10,6 +10,7 @@ from frappe import _
 from frappe.utils import cint
 from frappe.utils.html_utils import sanitize_html
 
+from linkedin_recruitment.linkedin import branding
 from linkedin_recruitment.services import applicants, oauth
 
 no_cache = 1
@@ -32,7 +33,7 @@ def get_context(context):
     context.job = jo
     context.title = _("Apply: {0}").format(jo.job_title) if jo else _("Job not available")
     context.description_html = sanitize_html(jo.description or "") if jo else ""
-    context.location = ", ".join(p for p in (jo.location, frappe.db.get_value("Company", jo.company, "country")) if p) if jo else ""
+    context.location = job_location(jo) if jo else ""
     context.identity = identity
     context.token = token if identity else ""
     context.expired = bool(token and not identity)
@@ -41,6 +42,25 @@ def get_context(context):
     context.require_consent = cint(settings.require_consent)
     context.privacy_notice = sanitize_html(settings.privacy_notice or "")
     context.logo = "/assets/linkedin_recruitment/images/linkedin-signin.png"
+    context.theme = branding.theme(settings.page_style, settings.brand_color, settings.brand_color_deep,
+                                   settings.heading_font, settings.body_font, cint(settings.uppercase_headings))
+    context.brand = {
+        "name": settings.brand_name or (jo.company if jo else "") or frappe.db.get_single_value("Website Settings", "app_name") or "",
+        "tagline": settings.brand_tagline or "",
+        "logo": settings.brand_logo or "",
+        "website": settings.brand_website or "",
+    }
+    context.year = frappe.utils.getdate().year
     context.csrf_token = frappe.sessions.get_csrf_token()
     context.metatags = {"title": context.title, "description": jo.job_title if jo else ""}
     return context
+
+
+def job_location(jo):
+    """The opening's LinkedIn Location when set, else 'Branch, Company country'."""
+    if frappe.get_meta("Job Opening").has_field("li_location"):
+        explicit = frappe.db.get_value("Job Opening", jo.name, "li_location")
+        if explicit:
+            return explicit
+    country = frappe.db.get_value("Company", jo.company, "country") if jo.company else ""
+    return ", ".join(p for p in (jo.location, country) if p)

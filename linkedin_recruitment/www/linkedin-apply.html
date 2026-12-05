@@ -1,178 +1,281 @@
-{% extends "templates/web.html" %}
+{% extends "templates/base.html" %}
 
-{% block title %}{{ title | e }}{% endblock %}
+{% block title %}{{ title | e }}{% if brand.name %} · {{ brand.name | e }}{% endif %}{% endblock %}
+
+{% block favicon %}
+<link rel="shortcut icon" href="{{ (brand.logo or favicon or '/assets/frappe/images/frappe-favicon.svg') | abs_url }}">
+{% endblock %}
 
 {% block head_include %}
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="{{ theme.bg | e }}">
+{% if theme.fonts_url %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ theme.fonts_url | e }}">
+{% endif %}
+<style>
+	:root {
+		--ap-bg: {{ theme.bg | e }};
+		--ap-surface: {{ theme.surface | e }};
+		--ap-field: {{ theme.field | e }};
+		--ap-ink: {{ theme.ink | e }};
+		--ap-muted: {{ theme.muted | e }};
+		--ap-line: {{ theme.line | e }};
+		--ap-brand: {{ theme.brand | e }};
+		--ap-brand-deep: {{ theme.brand_deep | e }};
+		--ap-on-brand: {{ theme.on_brand | e }};
+		--ap-brand-text: {{ theme.brand_text | e }};
+		--ap-glow: {{ theme.brand_glow | e }};
+		--ap-linkedin: #0a66c2;
+		--ap-good: #2e9e6a;
+		--ap-bad: {{ "#ff8a80" if theme.style == "dark" else "#b3261e" }};
+		--ap-heading: {% if theme.heading_font %}"{{ theme.heading_font | e }}", {% endif %}ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+		--ap-body: {% if theme.body_font %}"{{ theme.body_font | e }}", {% endif %}ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+		--ap-radius: 4px;
+		color-scheme: {{ "dark" if theme.style == "dark" else "light" }};
+	}
+	html, body { background: var(--ap-bg); }
+	body { margin: 0; color: var(--ap-ink); font-family: var(--ap-body); font-size: 16px; line-height: 1.6; }
+	.ap * { box-sizing: border-box; }
+	.ap a { color: var(--ap-brand-text); }
+	.ap :focus-visible { outline: 3px solid var(--ap-brand-text); outline-offset: 3px; }
+	.ap-wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+	/* header */
+	.ap-header { border-bottom: 1px solid var(--ap-line); background: var(--ap-bg); }
+	.ap-header .ap-wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; }
+	.ap-brand { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--ap-ink) !important; min-width: 0; }
+	.ap-brand img { height: 52px; width: auto; max-width: 180px; object-fit: contain; }
+	.ap-brand-name { font-family: var(--ap-heading); font-weight: 700; font-size: 20px; letter-spacing: .04em; line-height: 1.1; {% if theme.uppercase %}text-transform: uppercase;{% endif %} }
+	.ap-brand-tag { display: block; color: var(--ap-muted); font-family: var(--ap-body); font-weight: 400; font-size: 13px; letter-spacing: .02em; text-transform: none; }
+	.ap-site { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; white-space: nowrap; color: var(--ap-muted) !important; }
+	.ap-site:hover { color: var(--ap-brand-text) !important; }
+
+	/* hero */
+	.ap-hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--ap-line); }
+	.ap-hero::before {
+		content: ""; position: absolute; inset: 0; pointer-events: none;
+		background:
+			radial-gradient(ellipse 70% 90% at 85% -20%, var(--ap-glow) 0%, transparent 65%),
+			repeating-linear-gradient(70deg, transparent 0 58px, color-mix(in srgb, var(--ap-brand) 14%, transparent) 58px 59px);
+	}
+	.ap-hero .ap-wrap { position: relative; padding-top: 56px; padding-bottom: 48px; }
+	/* two nested outlined diamonds on the right, desktop only */
+	.ap-hero::after {
+		content: ""; position: absolute; pointer-events: none; display: none;
+		width: 260px; height: 260px; right: max(6vw, calc((100vw - 1120px) / 2 + 60px)); top: 50%;
+		transform: translateY(-50%) rotate(45deg);
+		border: 1px solid color-mix(in srgb, var(--ap-brand) 40%, transparent);
+		box-shadow: inset 0 0 0 28px color-mix(in srgb, var(--ap-brand) 4%, transparent),
+			inset 0 0 0 29px color-mix(in srgb, var(--ap-brand) 18%, transparent);
+		background: linear-gradient(135deg, color-mix(in srgb, var(--ap-brand) 10%, transparent), transparent 55%);
+	}
+	@media (min-width: 920px) { .ap-hero::after { display: block; } }
+	.ap-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--ap-brand-text); }
+	.ap-eyebrow::before { content: ""; width: 28px; height: 2px; background: linear-gradient(90deg, var(--ap-brand), var(--ap-brand-deep)); }
+	.ap-hero h1 { font-family: var(--ap-heading); font-weight: 800; font-size: clamp(2.25rem, 6vw, 4.25rem); line-height: 1.02; letter-spacing: .02em; margin: 0; max-width: 18ch; color: var(--ap-ink); {% if theme.uppercase %}text-transform: uppercase;{% endif %} }
+	.ap-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; margin: 22px 0 0; padding: 0; color: var(--ap-muted); font-size: 15px; }
+	.ap-meta li { display: inline-flex; align-items: center; gap: 8px; }
+	.ap-meta svg { width: 16px; height: 16px; color: var(--ap-brand-text); flex: none; }
+
+	/* layout */
+	.ap-main .ap-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 32px; padding-bottom: 64px; }
+	@media (min-width: 920px) {
+		.ap-main .ap-wrap { grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); align-items: start; gap: 40px; }
+		.ap-side { position: sticky; top: 24px; grid-column: 2; grid-row: 1; }
+		.ap-about { grid-column: 1; grid-row: 1; }
+	}
+	.ap-card { background: var(--ap-surface); border: 1px solid var(--ap-line); border-radius: var(--ap-radius); padding: 28px; }
+	.ap-card + .ap-card { margin-top: 16px; }
+	.ap-side .ap-card { border-top: 3px solid var(--ap-brand); }
+	.ap-card h2 { font-family: var(--ap-heading); font-weight: 700; font-size: 24px; letter-spacing: .03em; line-height: 1.15; margin: 0 0 12px; {% if theme.uppercase %}text-transform: uppercase;{% endif %} }
+	.ap-card p { margin: 0 0 14px; }
+	.ap-muted { color: var(--ap-muted); font-size: 14px; }
+	.ap-desc { color: var(--ap-ink); }
+	.ap-desc :is(h1, h2, h3, h4) { font-family: var(--ap-heading); font-size: 19px; letter-spacing: .02em; margin: 22px 0 8px; }
+	.ap-desc ul, .ap-desc ol { padding-inline-start: 22px; }
+	.ap-desc li::marker { color: var(--ap-brand-text); }
+
+	/* buttons */
+	.ap-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 24px; border: 0; border-radius: var(--ap-radius); font: 700 15px/1 var(--ap-heading); letter-spacing: .12em; text-transform: uppercase; text-decoration: none !important; cursor: pointer; transition: filter .15s ease, transform .1s ease; }
+	.ap-btn:active { transform: translateY(1px); }
+	.ap-btn[disabled] { opacity: .6; cursor: progress; }
+	.ap-btn-brand { background: linear-gradient(135deg, var(--ap-brand), var(--ap-brand-deep)); color: var(--ap-on-brand) !important; }
+	.ap-btn-brand:hover { filter: brightness(1.08); }
+	.ap-btn-linkedin { background: var(--ap-linkedin); color: #fff !important; letter-spacing: .04em; text-transform: none; font-family: var(--ap-body); font-weight: 600; font-size: 16px; }
+	.ap-btn-linkedin:hover { background: #004182; }
+	.ap-btn-linkedin img { width: 24px; height: 24px; border-radius: 3px; background: #fff; }
+
+	/* candidate + form */
+	.ap-who { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 20px; background: var(--ap-field); border: 1px solid var(--ap-line); border-radius: var(--ap-radius); }
+	.ap-who img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+	.ap-who strong { display: block; line-height: 1.3; }
+	.ap-who span { color: var(--ap-muted); font-size: 14px; word-break: break-all; }
+	.ap-field { margin-bottom: 18px; }
+	.ap-field label { display: block; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; color: var(--ap-ink); }
+	.ap-field input[type=tel], .ap-field textarea, .ap-field input[type=file] {
+		width: 100%; min-height: 48px; padding: 12px 14px; font: inherit; color: var(--ap-ink);
+		background: var(--ap-field); border: 1px solid var(--ap-line); border-radius: var(--ap-radius);
+	}
+	.ap-field input:hover, .ap-field textarea:hover { border-color: var(--ap-muted); }
+	.ap-field textarea { min-height: 120px; resize: vertical; }
+	.ap-field input[type=file]::file-selector-button { margin-inline-end: 12px; padding: 8px 14px; border: 1px solid var(--ap-line); border-radius: var(--ap-radius); background: var(--ap-surface); color: var(--ap-ink); font: 600 13px var(--ap-body); cursor: pointer; }
+	.ap-hint { color: var(--ap-muted); font-size: 13px; margin: 6px 0 0; }
+	.ap-check { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 18px; font-size: 14px; }
+	.ap-check input { width: 22px; height: 22px; margin-top: 1px; flex: none; accent-color: var(--ap-brand); }
+	.ap-privacy { font-size: 13px; color: var(--ap-muted); border-inline-start: 2px solid var(--ap-line); padding-inline-start: 12px; margin: 0 0 20px; }
+	.ap-status { margin: 12px 0 0; font-weight: 600; min-height: 1.5em; }
+	.ap-status.is-error, .ap-alert { color: var(--ap-bad); }
+	.ap-alert { background: var(--ap-surface); border: 1px solid currentColor; border-radius: var(--ap-radius); padding: 12px 14px; margin-bottom: 16px; font-weight: 500; }
+	.ap-done { text-align: center; }
+	.ap-done .ap-mark { width: 60px; height: 60px; margin: 4px auto 16px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--ap-brand), var(--ap-brand-deep)); color: var(--ap-on-brand); }
+	.ap-done .ap-mark svg { width: 28px; height: 28px; }
+	.ap-steps { list-style: none; counter-reset: s; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
+	.ap-steps li { counter-increment: s; display: flex; gap: 12px; align-items: baseline; color: var(--ap-muted); font-size: 14px; }
+	.ap-steps li::before { content: counter(s, decimal-leading-zero); font: 700 13px var(--ap-heading); letter-spacing: .1em; color: var(--ap-brand-text); }
+
+	/* empty + footer */
+	.ap-empty { text-align: center; padding: 96px 0; }
+	.ap-empty h1 { font-family: var(--ap-heading); font-size: clamp(2rem, 5vw, 3.25rem); margin: 0 0 12px; {% if theme.uppercase %}text-transform: uppercase;{% endif %} }
+	.ap-footer { position: relative; border-top: 1px solid var(--ap-line); color: var(--ap-muted); font-size: 13px; }
+	.ap-footer::before { content: ""; position: absolute; inset-inline: 0; top: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--ap-brand) 40%, var(--ap-brand-deep) 60%, transparent); }
+	.ap-footer .ap-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 22px; padding-bottom: 28px; }
+	.ap-footer a { color: var(--ap-muted); }
+
+	@media (prefers-reduced-motion: no-preference) {
+		.ap-hero .ap-wrap > *, .ap-main .ap-card { animation: ap-rise .6s ease both; }
+		.ap-hero h1 { animation-delay: .08s; }
+		.ap-meta { animation-delay: .16s; }
+		@keyframes ap-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+	}
+	@media (max-width: 560px) {
+		.ap-card { padding: 20px; }
+		.ap-hero .ap-wrap { padding-top: 36px; padding-bottom: 32px; }
+		.ap-site { display: none; }
+		.ap-brand img { height: 36px; }
+	}
+</style>
 {% endblock %}
 
-{% block page_content %}
-<style>
-	.li-apply {
-		--li-blue: #0a66c2;
-		--li-blue-strong: #004182;
-		--li-on-blue: #ffffff;
-		--li-surface: #ffffff;
-		--li-canvas: #f4f2ee;
-		--li-ink: #1d1d1f;
-		--li-muted: #5e5e63;
-		--li-line: #dcdad5;
-		--li-good: #057642;
-		--li-bad: #b3261e;
-		--li-radius: 14px;
-		color: var(--li-ink);
-		font-size: 16px;
-		line-height: 1.5;
-		max-width: 680px;
-		margin: 24px auto 64px;
-		padding: 0 16px;
-	}
-	@media (prefers-color-scheme: dark) {
-		.li-apply {
-			--li-blue: #70b5f9;
-			--li-blue-strong: #9ccbfb;
-			--li-on-blue: #0b1a2b;
-			--li-surface: #1b1f23;
-			--li-canvas: #111315;
-			--li-ink: #f2f2f2;
-			--li-muted: #a7a9ac;
-			--li-line: #34383c;
-			--li-good: #5fd39a;
-			--li-bad: #ff8a80;
-		}
-	}
-	.li-apply * { box-sizing: border-box; }
-	.li-card {
-		background: var(--li-surface);
-		border: 1px solid var(--li-line);
-		border-radius: var(--li-radius);
-		padding: 24px;
-		margin-bottom: 16px;
-	}
-	.li-eyebrow { color: var(--li-muted); font-size: 14px; margin: 0 0 4px; }
-	.li-apply h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
-	.li-apply h2 { font-size: 18px; margin: 0 0 12px; }
-	.li-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-	.li-meta li { background: var(--li-canvas); border-radius: 999px; padding: 4px 12px; font-size: 14px; color: var(--li-muted); }
-	.li-desc { color: var(--li-ink); max-height: 320px; overflow: auto; }
-	.li-desc :is(h1, h2, h3) { font-size: 16px; }
-	.li-btn {
-		display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-		min-height: 48px; padding: 0 22px; border-radius: 999px; border: 0;
-		font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer;
-		transition: background-color .15s ease, transform .1s ease;
-	}
-	.li-btn:focus-visible, .li-field :is(input, textarea):focus-visible, .li-check input:focus-visible {
-		outline: 3px solid var(--li-blue); outline-offset: 2px;
-	}
-	.li-btn-primary { background: var(--li-blue); color: var(--li-on-blue); width: 100%; }
-	.li-btn-primary:hover { background: var(--li-blue-strong); color: var(--li-on-blue); text-decoration: none; }
-	.li-btn-primary:active { transform: scale(.99); }
-	.li-btn-primary[disabled] { opacity: .6; cursor: progress; }
-	.li-btn img { width: 22px; height: 22px; border-radius: 4px; background: #fff; }
-	.li-note { color: var(--li-muted); font-size: 14px; margin: 12px 0 0; }
-	.li-who { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-	.li-who img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
-	.li-who strong { display: block; }
-	.li-who span { color: var(--li-muted); font-size: 14px; }
-	.li-field { margin-bottom: 18px; }
-	.li-field label { display: block; font-weight: 600; margin-bottom: 6px; }
-	.li-field .li-hint { color: var(--li-muted); font-size: 14px; margin: 4px 0 0; }
-	.li-field input[type=tel], .li-field textarea, .li-field input[type=file] {
-		width: 100%; min-height: 48px; padding: 12px 14px; font: inherit; color: var(--li-ink);
-		background: var(--li-surface); border: 1px solid var(--li-line); border-radius: 10px;
-	}
-	.li-field textarea { min-height: 120px; resize: vertical; }
-	.li-check { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0 20px; }
-	.li-check input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
-	.li-privacy { font-size: 14px; color: var(--li-muted); border-top: 1px solid var(--li-line); padding-top: 12px; margin-top: 4px; }
-	.li-status { margin: 12px 0 0; font-weight: 600; min-height: 1.5em; }
-	.li-status.is-error, .li-alert { color: var(--li-bad); }
-	.li-alert { background: var(--li-surface); border: 1px solid currentColor; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
-	.li-done { text-align: center; }
-	.li-done .li-mark { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: var(--li-good); color: var(--li-surface); display: grid; place-items: center; font-size: 30px; }
-	@media (prefers-reduced-motion: reduce) { .li-btn { transition: none; } }
-	@media (max-width: 480px) { .li-card { padding: 18px; } .li-apply h1 { font-size: 24px; } }
-</style>
-
-<main class="li-apply" aria-labelledby="li-title">
-	{% if not job %}
-	<section class="li-card">
-		<h1 id="li-title">{{ _("This job is not available") }}</h1>
-		<p>{{ _("The position may have been filled or closed. Thank you for your interest.") }}</p>
-	</section>
-	{% else %}
-
-	<section class="li-card">
-		<p class="li-eyebrow">{{ job.company | e }}</p>
-		<h1 id="li-title">{{ job.job_title | e }}</h1>
-		<ul class="li-meta">
-			{% if location %}<li>{{ location | e }}</li>{% endif %}
-			{% if job.employment_type %}<li>{{ _(job.employment_type) | e }}</li>{% endif %}
-		</ul>
-	</section>
-
-	{% if error %}<div class="li-alert" role="alert">{{ _("LinkedIn sign-in did not finish:") }} {{ error | e }}</div>{% endif %}
-	{% if expired %}<div class="li-alert" role="alert">{{ _("Your LinkedIn sign-in expired. Please sign in again.") }}</div>{% endif %}
-
-	{% if not identity %}
-	<section class="li-card" aria-labelledby="li-signin">
-		<h2 id="li-signin">{{ _("Apply with your LinkedIn profile") }}</h2>
-		<p>{{ _("Sign in with LinkedIn to fill in your name and verified email. You add a CV on the next step.") }}</p>
-		<a class="li-btn li-btn-primary" href="{{ start_url | e }}" rel="nofollow">
-			<img src="{{ logo }}" alt="" aria-hidden="true">{{ _("Sign in with LinkedIn") }}
+{% block navbar %}
+<header class="ap ap-header">
+	<div class="ap-wrap">
+		<a class="ap-brand" href="{{ (brand.website or '/') | e }}"{% if brand.website %} rel="noopener"{% endif %}>
+			{% if brand.logo %}<img src="{{ brand.logo | e }}" alt="{{ brand.name | e }}">{% endif %}
+			{# the logo carries the name; text only when there is no logo #}
+			{% if not brand.logo and brand.name %}<span class="ap-brand-name">{{ brand.name | e }}{% if brand.tagline %}<span class="ap-brand-tag">{{ brand.tagline | e }}</span>{% endif %}</span>
+			{% elif brand.tagline %}<span class="ap-brand-tag">{{ brand.tagline | e }}</span>{% endif %}
 		</a>
-		<p class="li-note">{{ _("We receive only your name, profile photo and email address. We never post to LinkedIn for you.") }}</p>
-	</section>
-	{% else %}
-	<section class="li-card" id="li-form-card" aria-labelledby="li-form-title">
-		<h2 id="li-form-title">{{ _("Your application") }}</h2>
-		<div class="li-who">
-			{% if identity.picture %}<img src="{{ identity.picture | e }}" alt="">{% endif %}
-			<div><strong>{{ identity.name | e }}</strong><span>{{ identity.email | e }}</span></div>
+		{% if brand.website %}<a class="ap-site" href="{{ brand.website | e }}" rel="noopener">{{ _("Visit website") }}</a>{% endif %}
+	</div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="ap">
+{% if not job %}
+	<main class="ap-wrap ap-empty" aria-labelledby="ap-title">
+		<h1 id="ap-title">{{ _("This job is not available") }}</h1>
+		<p class="ap-muted">{{ _("The position may have been filled or closed. Thank you for your interest.") }}</p>
+		{% if brand.website %}<p><a href="{{ brand.website | e }}" rel="noopener">{{ _("Visit website") }}</a></p>{% endif %}
+	</main>
+{% else %}
+	<section class="ap-hero" aria-labelledby="ap-title">
+		<div class="ap-wrap">
+			<p class="ap-eyebrow">{{ _("We're hiring") }}</p>
+			<h1 id="ap-title">{{ job.job_title | e }}</h1>
+			<ul class="ap-meta">
+				<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg>{{ job.company | e }}</li>
+				{% if location %}<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>{{ location | e }}</li>{% endif %}
+				{% if job.employment_type %}<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>{{ _(job.employment_type) | e }}</li>{% endif %}
+			</ul>
 		</div>
-		<form id="li-form" novalidate>
-			<div class="li-field">
-				<label for="li-phone">{{ _("Phone number") }}</label>
-				<input id="li-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40">
-			</div>
-			<div class="li-field">
-				<label for="li-cv">{{ _("CV") }}</label>
-				<input id="li-cv" name="cv" type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.txt" aria-describedby="li-cv-hint">
-				<p class="li-hint" id="li-cv-hint">{{ _("PDF or Word, up to 5 MB.") }}</p>
-			</div>
-			<div class="li-field">
-				<label for="li-letter">{{ _("Message to the hiring team (optional)") }}</label>
-				<textarea id="li-letter" name="cover_letter" maxlength="10000"></textarea>
-			</div>
-			{% if require_consent %}
-			<label class="li-check">
-				<input type="checkbox" id="li-consent" name="consent" required>
-				<span>{{ _("I agree that my details are stored to process this application.") }}</span>
-			</label>
-			{% if privacy_notice %}<div class="li-privacy">{{ privacy_notice }}</div>{% endif %}
+	</section>
+
+	<main class="ap-main">
+		<div class="ap-wrap">
+			<aside class="ap-side" aria-label="{{ _('Application') }}">
+				{% if error %}<div class="ap-alert" role="alert">{{ _("LinkedIn sign-in did not finish:") }} {{ error | e }}</div>{% endif %}
+				{% if expired %}<div class="ap-alert" role="alert">{{ _("Your LinkedIn sign-in expired. Please sign in again.") }}</div>{% endif %}
+
+				{% if not identity %}
+				<section class="ap-card" aria-labelledby="ap-signin">
+					<h2 id="ap-signin">{{ _("Apply for this role") }}</h2>
+					<p class="ap-muted">{{ _("Sign in with LinkedIn to fill in your name and verified email. You add a CV on the next step.") }}</p>
+					<a class="ap-btn ap-btn-linkedin" href="{{ start_url | e }}" rel="nofollow">
+						<img src="{{ logo }}" alt="" aria-hidden="true">{{ _("Sign in with LinkedIn") }}
+					</a>
+					<ol class="ap-steps">
+						<li>{{ _("Sign in with LinkedIn") }}</li>
+						<li>{{ _("Add your phone number and CV") }}</li>
+						<li>{{ _("Send application") }}</li>
+					</ol>
+					<p class="ap-muted" style="margin:18px 0 0">{{ _("We receive only your name, profile photo and email address. We never post to LinkedIn for you.") }}</p>
+				</section>
+				{% else %}
+				<section class="ap-card" id="li-form-card" aria-labelledby="ap-form-title">
+					<h2 id="ap-form-title">{{ _("Your application") }}</h2>
+					<div class="ap-who">
+						{% if identity.picture %}<img src="{{ identity.picture | e }}" alt="">{% endif %}
+						<div><strong>{{ identity.name | e }}</strong><span>{{ identity.email | e }}</span></div>
+					</div>
+					<form id="li-form" novalidate>
+						<div class="ap-field">
+							<label for="li-phone">{{ _("Phone number") }}</label>
+							<input id="li-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40">
+						</div>
+						<div class="ap-field">
+							<label for="li-cv">{{ _("CV") }}</label>
+							<input id="li-cv" name="cv" type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.txt" aria-describedby="li-cv-hint">
+							<p class="ap-hint" id="li-cv-hint">{{ _("PDF or Word, up to 5 MB.") }}</p>
+						</div>
+						<div class="ap-field">
+							<label for="li-letter">{{ _("Message to the hiring team (optional)") }}</label>
+							<textarea id="li-letter" name="cover_letter" maxlength="10000"></textarea>
+						</div>
+						{% if require_consent %}
+						<label class="ap-check">
+							<input type="checkbox" id="li-consent" name="consent" required>
+							<span>{{ _("I agree that my details are stored to process this application.") }}</span>
+						</label>
+						{% if privacy_notice %}<div class="ap-privacy">{{ privacy_notice }}</div>{% endif %}
+						{% endif %}
+						<button class="ap-btn ap-btn-brand" id="li-submit" type="submit">{{ _("Send application") }}</button>
+						<p class="ap-status" id="li-status" role="status" aria-live="polite"></p>
+					</form>
+				</section>
+				<section class="ap-card ap-done" id="li-done" hidden tabindex="-1" aria-labelledby="ap-done-title">
+					<div class="ap-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+					<h2 id="ap-done-title">{{ _("Application sent") }}</h2>
+					<p class="ap-muted" id="li-done-text">{{ _("Thank you. The hiring team will contact you by email.") }}</p>
+				</section>
+				{% endif %}
+			</aside>
+
+			{% if description_html %}
+			<section class="ap-card ap-about" aria-labelledby="ap-about">
+				<h2 id="ap-about">{{ _("About the role") }}</h2>
+				<div class="ap-desc">{{ description_html }}</div>
+			</section>
 			{% endif %}
-			<button class="li-btn li-btn-primary" id="li-submit" type="submit">{{ _("Send application") }}</button>
-			<p class="li-status" id="li-status" role="status" aria-live="polite"></p>
-		</form>
-	</section>
-	<section class="li-card li-done" id="li-done" hidden tabindex="-1" aria-labelledby="li-done-title">
-		<div class="li-mark" aria-hidden="true">&#10003;</div>
-		<h2 id="li-done-title">{{ _("Application sent") }}</h2>
-		<p id="li-done-text">{{ _("Thank you. The hiring team will contact you by email.") }}</p>
-	</section>
-	{% endif %}
+		</div>
+	</main>
+{% endif %}
+</div>
+{% endblock %}
 
-	{% if description_html %}
-	<section class="li-card" aria-labelledby="li-about">
-		<h2 id="li-about">{{ _("About the role") }}</h2>
-		<div class="li-desc">{{ description_html }}</div>
-	</section>
-	{% endif %}
-	{% endif %}
-</main>
+{% block footer %}
+<footer class="ap ap-footer">
+	<div class="ap-wrap">
+		<span>&copy; {{ year }} {{ brand.name | e }}</span>
+		{% if brand.website %}<a href="{{ brand.website | e }}" rel="noopener">{{ brand.website | replace("https://", "") | replace("http://", "") | e }}</a>{% endif %}
+	</div>
+</footer>
+{% endblock %}
 
+{% block script %}
 {% if identity and job %}
 <script>
 (function () {

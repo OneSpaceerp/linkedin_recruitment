@@ -8,6 +8,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint
 
+from linkedin_recruitment.linkedin import branding
 from linkedin_recruitment.services.settings import APP_TOKEN_KEY, redirect_uri, webhook_url
 
 
@@ -40,6 +41,7 @@ class LinkedInSettings(Document):
                 questions = None
             if not isinstance(questions, dict):
                 frappe.throw(_("Question Set (JSON) must be a JSON object."))
+        self.validate_design()
         if cint(self.log_retention_days) < 1:
             self.log_retention_days = 90
         if cint(self.webhook_retention_days) < 1:
@@ -47,6 +49,26 @@ class LinkedInSettings(Document):
         if cint(self.enable_company_posts) and self.post_account:
             if not frappe.db.exists("LinkedIn Account", self.post_account):
                 frappe.throw(_("LinkedIn Account {0} does not exist.").format(self.post_account))
+
+    def validate_design(self):
+        """Colours and font names end up in the page's CSS, so only safe values are kept."""
+        for field in ("brand_color", "brand_color_deep"):
+            if self.get(field):
+                value = branding.normalise_hex(self.get(field))
+                if not value:
+                    frappe.throw(_("{0} must be a hex colour such as #cc1111.").format(_(self.meta.get_label(field))))
+                self.set(field, value)
+        for field in ("heading_font", "body_font"):
+            if self.get(field):
+                value = branding.font_name(self.get(field))
+                if not value:
+                    frappe.throw(_("{0} must be a Google Fonts family name (letters, digits and spaces).").format(
+                        _(self.meta.get_label(field))))
+                self.set(field, value)
+        if self.brand_logo and self.brand_logo.startswith("/private/"):
+            frappe.throw(_("Upload the logo as a public file: candidates see it without signing in."))
+        if self.brand_website and not self.brand_website.startswith(("https://", "http://")):
+            self.brand_website = "https://" + self.brand_website.lstrip("/")
 
     def on_update(self):
         # new credentials invalidate the cached application token

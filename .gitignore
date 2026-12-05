@@ -13,3 +13,6 @@ linkedin_recruitment/public/frontend/
 .agents/
 /logo.png
 /nsdlabs.png
+
+# design tooling cache
+.impeccable/

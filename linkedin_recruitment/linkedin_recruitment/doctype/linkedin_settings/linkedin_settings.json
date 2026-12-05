@@ -67,6 +67,18 @@
   "require_consent",
   "apply_page_col",
   "privacy_notice",
+  "design_section",
+  "page_style",
+  "brand_logo",
+  "brand_name",
+  "brand_tagline",
+  "brand_website",
+  "design_col",
+  "brand_color",
+  "brand_color_deep",
+  "heading_font",
+  "body_font",
+  "uppercase_headings",
   "logs_tab",
   "log_request_bodies",
   "logs_col",
@@ -453,6 +465,77 @@
    "label": "Privacy Notice"
   },
   {
+   "fieldname": "design_section",
+   "fieldtype": "Section Break",
+   "label": "Apply Page Design",
+   "collapsible": 1,
+   "description": "How /linkedin-apply looks to candidates. Leave empty for the neutral light design."
+  },
+  {
+   "fieldname": "page_style",
+   "fieldtype": "Select",
+   "label": "Page Style",
+   "options": "Light\nDark",
+   "default": "Light"
+  },
+  {
+   "fieldname": "brand_logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo",
+   "description": "Square or wide PNG/SVG, shown in the page header."
+  },
+  {
+   "fieldname": "brand_name",
+   "fieldtype": "Data",
+   "label": "Brand Name",
+   "description": "Defaults to the Job Opening's company."
+  },
+  {
+   "fieldname": "brand_tagline",
+   "fieldtype": "Data",
+   "label": "Tagline"
+  },
+  {
+   "fieldname": "brand_website",
+   "fieldtype": "Data",
+   "label": "Website",
+   "options": "URL"
+  },
+  {
+   "fieldname": "design_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "brand_color",
+   "fieldtype": "Color",
+   "label": "Brand Color",
+   "description": "Buttons, rules and links. Text shades are adjusted automatically to stay readable."
+  },
+  {
+   "fieldname": "brand_color_deep",
+   "fieldtype": "Color",
+   "label": "Brand Color (deep)",
+   "description": "Optional second shade for gradients and hover."
+  },
+  {
+   "fieldname": "heading_font",
+   "fieldtype": "Data",
+   "label": "Heading Font",
+   "description": "A Google Fonts family name, e.g. Barlow Condensed."
+  },
+  {
+   "fieldname": "body_font",
+   "fieldtype": "Data",
+   "label": "Body Font",
+   "description": "A Google Fonts family name, e.g. Barlow."
+  },
+  {
+   "fieldname": "uppercase_headings",
+   "fieldtype": "Check",
+   "label": "Uppercase Headings",
+   "default": "0"
+  },
+  {
    "fieldname": "logs_tab",
    "fieldtype": "Tab Break",
    "label": "Logs"
@@ -484,7 +567,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-05 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Recruitment",
  "name": "LinkedIn Settings",

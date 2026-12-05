@@ -12,7 +12,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 
 from linkedin_recruitment.linkedin import applications as A
-from linkedin_recruitment.linkedin import csv_import
+from linkedin_recruitment.linkedin import branding, csv_import
 from linkedin_recruitment.linkedin import payloads as P
 from linkedin_recruitment.linkedin import signatures as S
 from linkedin_recruitment.linkedin.client import LinkedInAPIError, LinkedInClient
@@ -337,6 +337,37 @@ class TestClient(unittest.TestCase):
         client, _, _ = self.make([FakeResponse(200, None, {"Content-Type": "application/pdf"}, content=b"x" * 20)])
         with self.assertRaises(LinkedInAPIError):
             client.download("https://www.linkedin.com/ambry/?x=1", "tok", max_bytes=10)
+
+
+class TestBranding(unittest.TestCase):
+    def test_hex_and_fonts_are_sanitised(self):
+        self.assertEqual(branding.normalise_hex("C11"), "#cc1111")
+        self.assertEqual(branding.normalise_hex("#CC1111"), "#cc1111")
+        self.assertIsNone(branding.normalise_hex("red; background:url(x)"))
+        self.assertEqual(branding.font_name("  Barlow   Condensed "), "Barlow Condensed")
+        self.assertEqual(branding.font_name("Barlow'; } body{"), "")
+
+    def test_fonts_url(self):
+        url = branding.google_fonts_url("Barlow Condensed", "Barlow", "Barlow", "bad;name")
+        self.assertTrue(url.startswith("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@"))
+        self.assertEqual(url.count("family="), 2)
+        self.assertEqual(branding.google_fonts_url("", None), "")
+
+    def test_kayan_dark_theme_is_readable(self):
+        t = branding.theme("Dark", "#cc1111", "#990000", "Barlow Condensed", "Barlow", True)
+        self.assertEqual(t["style"], "dark")
+        self.assertEqual(t["on_brand"], "#ffffff")
+        self.assertGreaterEqual(branding.contrast(t["on_brand"], t["brand"]), 4.5)
+        self.assertGreaterEqual(branding.contrast(t["brand_text"], t["surface"]), 4.5)
+        self.assertGreaterEqual(branding.contrast(t["muted"], t["surface"]), 4.5)
+        self.assertTrue(t["uppercase"])
+
+    def test_light_brand_gets_dark_text(self):
+        t = branding.theme("Light", "#ffd400")
+        self.assertEqual(t["on_brand"], "#111111")
+        self.assertGreaterEqual(branding.contrast(t["brand_text"], t["surface"]), 4.5)
+        self.assertEqual(branding.theme("Nope")["style"], "light")
+        self.assertEqual(branding.theme()["brand"], branding.DEFAULT_BRAND)
 
 
 if __name__ == "__main__":

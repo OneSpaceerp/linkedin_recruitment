@@ -287,3 +287,42 @@ msgstr "نُشر على LinkedIn"
 
 msgid "The LinkedIn integration is disabled. Enable it in LinkedIn Settings."
 msgstr "تكامل LinkedIn معطّل. فعّله من إعدادات LinkedIn."
+
+msgid "Apply Page Design"
+msgstr "تصميم صفحة التقديم"
+
+msgid "Page Style"
+msgstr "نمط الصفحة"
+
+msgid "Brand Name"
+msgstr "اسم العلامة"
+
+msgid "Tagline"
+msgstr "الشعار النصي"
+
+msgid "Brand Color"
+msgstr "لون العلامة"
+
+msgid "Heading Font"
+msgstr "خط العناوين"
+
+msgid "Body Font"
+msgstr "خط النص"
+
+msgid "Uppercase Headings"
+msgstr "عناوين بأحرف كبيرة"
+
+msgid "We're hiring"
+msgstr "نحن نوظّف"
+
+msgid "Apply for this role"
+msgstr "قدّم على هذه الوظيفة"
+
+msgid "Add your phone number and CV"
+msgstr "أضف رقم هاتفك وسيرتك الذاتية"
+
+msgid "Visit website"
+msgstr "زيارة الموقع"
+
+msgid "Application"
+msgstr "الطلب"
