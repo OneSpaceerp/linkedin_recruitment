@@ -10,6 +10,8 @@ from linkedin_recruitment.linkedin.client import LinkedInAPIError, LinkedInClien
 CALLBACK_METHOD = "linkedin_recruitment.api.oauth.callback"
 WEBHOOK_METHOD = "linkedin_recruitment.api.webhook.apply_connect"
 APP_TOKEN_KEY = "linkedin_recruitment:app_token"
+SIGNIN_APP = "Sign-in App"
+POSTING_APP = "Page Posting App"  # second LinkedIn app that holds only the Community Management API
 MANAGER_ROLES = {"System Manager", "LinkedIn Manager"}
 HR_ROLES = MANAGER_ROLES | {"HR Manager", "HR User"}
 
@@ -93,11 +95,20 @@ def insert_log(row):
     doc.insert(ignore_permissions=True)
 
 
-def get_client(settings=None):
+def get_client(settings=None, app=None):
+    """Client for the main (sign-in) LinkedIn app, or for the page posting app when ``app`` is
+    POSTING_APP. A member token only works with the app that issued it."""
     settings = settings or get_settings()
+    client_id, secret = settings.client_id, client_secret(settings)
+    if app == POSTING_APP:
+        client_id = settings.posting_client_id
+        secret = settings.get_password("posting_client_secret", raise_exception=False) or ""
+        if not client_id or not secret:
+            frappe.throw(_("Enter the Posting App Client ID and Client Secret in LinkedIn Settings > Company Posts."),
+                         title=_("LinkedIn"))
     return LinkedInClient(
-        settings.client_id,
-        client_secret(settings),
+        client_id,
+        secret,
         talent_version=settings.talent_api_version or C.DEFAULT_TALENT_VERSION,
         marketing_version=settings.marketing_api_version or C.DEFAULT_MARKETING_VERSION,
         logger=SyncLogger(settings),
@@ -169,7 +180,7 @@ def renew_member_token(account_name):
     if not refresh:
         return False
     try:
-        body = get_client().refresh_member_token(refresh)
+        body = get_client(app=account.oauth_app).refresh_member_token(refresh)
     except LinkedInAPIError:
         return False
     store_member_tokens(account, body)
@@ -191,7 +202,7 @@ def member_token(account_name):
             account.db_set("status", "Expired")
             frappe.throw(_("The LinkedIn sign-in for {0} has expired. Open the account and click Connect again.").format(account_name))
         try:
-            body = get_client().refresh_member_token(refresh)
+            body = get_client(app=account.oauth_app).refresh_member_token(refresh)
         except LinkedInAPIError as e:
             account.db_set("status", "Expired")
             frappe.throw(_("Could not renew the LinkedIn sign-in for {0}: {1}").format(account_name, api_error_text(e)))

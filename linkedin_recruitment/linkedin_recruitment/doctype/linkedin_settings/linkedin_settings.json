@@ -53,6 +53,10 @@
   "post_visibility",
   "hashtags",
   "extra_scopes",
+  "posting_app_section",
+  "posting_client_id",
+  "posting_col",
+  "posting_client_secret",
   "template_section",
   "post_template",
   "applicants_tab",
@@ -384,6 +388,28 @@
    "description": "Space separated scopes to request in addition to the ones the enabled features need."
   },
   {
+   "fieldname": "posting_app_section",
+   "fieldtype": "Section Break",
+   "label": "Page Posting App (Community Management API)",
+   "collapsible": 1,
+   "description": "LinkedIn allows the Community Management API only on an app with no other products. Create a second LinkedIn app for posting as your company page, add the same Authorized Redirect URL to it, and enter its credentials here. Then connect a LinkedIn Account with Connected Through = Page Posting App."
+  },
+  {
+   "fieldname": "posting_client_id",
+   "fieldtype": "Data",
+   "label": "Posting App Client ID"
+  },
+  {
+   "fieldname": "posting_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "posting_client_secret",
+   "fieldtype": "Password",
+   "label": "Posting App Client Secret",
+   "length": 255
+  },
+  {
    "fieldname": "template_section",
    "fieldtype": "Section Break",
    "label": "Post Text",
@@ -567,7 +593,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-05 12:00:00.000000",
+ "modified": "2026-12-06 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Recruitment",
  "name": "LinkedIn Settings",

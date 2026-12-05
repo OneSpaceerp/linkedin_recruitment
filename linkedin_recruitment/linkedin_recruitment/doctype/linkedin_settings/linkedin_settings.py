@@ -49,6 +49,13 @@ class LinkedInSettings(Document):
         if cint(self.enable_company_posts) and self.post_account:
             if not frappe.db.exists("LinkedIn Account", self.post_account):
                 frappe.throw(_("LinkedIn Account {0} does not exist.").format(self.post_account))
+            app = frappe.db.get_value("LinkedIn Account", self.post_account, "oauth_app") or "Sign-in App"
+            if (self.post_as or "Organization") == "Organization" and app != "Page Posting App":
+                frappe.msgprint(
+                    _("Posting as the company page needs a LinkedIn Account connected through the Page Posting App "
+                      "(the LinkedIn app with only the Community Management API). {0} is connected through the "
+                      "Sign-in App, so it can post as Member only.").format(self.post_account),
+                    indicator="orange", title=_("LinkedIn"))
 
     def validate_design(self):
         """Colours and font names end up in the page's CSS, so only safe values are kept."""

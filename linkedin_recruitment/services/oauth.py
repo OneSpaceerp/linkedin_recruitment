@@ -8,12 +8,20 @@ import secrets
 
 import frappe
 from frappe import _
-from frappe.utils import cint, now_datetime
+from frappe.utils import now_datetime
 
 from linkedin_recruitment.linkedin import constants as C
 from linkedin_recruitment.linkedin.client import LinkedInAPIError
 
-from .settings import api_error_text, get_client, get_settings, redirect_uri, require_enabled, store_member_tokens
+from .settings import (
+    POSTING_APP,
+    api_error_text,
+    get_client,
+    get_settings,
+    redirect_uri,
+    require_enabled,
+    store_member_tokens,
+)
 
 STATE_TTL = 600
 IDENTITY_TTL = 1800
@@ -23,12 +31,17 @@ def _key(kind, token):
     return f"linkedin_recruitment:{kind}:{token}"
 
 
-def account_scopes(settings):
-    scopes = list(C.OIDC_SCOPES) + list(C.MEMBER_POST_SCOPES)
-    if cint(settings.enable_company_posts) and (settings.post_as or "Organization") == "Organization":
-        scopes += C.ORGANIZATION_SCOPES
-    scopes += (settings.extra_scopes or "").split()
-    return list(dict.fromkeys(scopes))
+def account_scopes(settings, app=None):
+    """Scopes to request for a LinkedIn Account, by the app it connects through.
+
+    LinkedIn allows the Community Management API only on an app with no other products, so the
+    company-page scopes are requested from the page posting app alone, and the sign-in app asks
+    only for what Sign In with LinkedIn and Share on LinkedIn grant.
+    """
+    extra = (settings.extra_scopes or "").split()
+    if app == POSTING_APP:
+        return list(dict.fromkeys(list(C.ORGANIZATION_SCOPES) + extra))
+    return list(dict.fromkeys(list(C.OIDC_SCOPES) + list(C.MEMBER_POST_SCOPES) + extra))
 
 
 def start(flow, **data):
@@ -37,8 +50,9 @@ def start(flow, **data):
     state = secrets.token_urlsafe(32)
     frappe.cache.set_value(_key("state", state), {"flow": flow, "user": frappe.session.user, **data},
                            expires_in_sec=STATE_TTL)
-    scopes = account_scopes(settings) if flow == "account" else list(C.OIDC_SCOPES)
-    return get_client(settings).authorize_url(redirect_uri(), scopes, state)
+    app = data.get("app") if flow == "account" else None
+    scopes = account_scopes(settings, app) if flow == "account" else list(C.OIDC_SCOPES)
+    return get_client(settings, app=app).authorize_url(redirect_uri(), scopes, state)
 
 
 def pop_state(state):
@@ -56,10 +70,13 @@ def pop_state(state):
 def connect_account(code, state_data):
     """Exchange the code, read the member profile and store the tokens on the LinkedIn Account."""
     settings = get_settings()
-    client = get_client(settings)
+    app = state_data.get("app")
+    client = get_client(settings, app=app)
     body = client.exchange_code(code, redirect_uri())
     token = body["access_token"]
-    profile = client.userinfo(token)
+    profile = {}
+    if app != POSTING_APP:  # the posting app has no OpenID Connect product
+        profile = client.userinfo(token)
 
     name = state_data.get("account")
     if name and frappe.db.exists("LinkedIn Account", name):
@@ -67,12 +84,13 @@ def connect_account(code, state_data):
     else:
         account = frappe.new_doc("LinkedIn Account")
         account.account_name = name or profile.get("name") or profile.get("email") or "LinkedIn"
+        account.oauth_app = app or account.oauth_app
         if frappe.db.exists("LinkedIn Account", account.account_name):
             account = frappe.get_doc("LinkedIn Account", account.account_name)
 
     store_member_tokens(account, body)
     if not account.scopes:
-        account.scopes = " ".join(account_scopes(settings))
+        account.scopes = " ".join(account_scopes(settings, app))
     account.member_urn = f"urn:li:person:{profile['sub']}" if profile.get("sub") else account.member_urn
     account.member_name = profile.get("name") or account.member_name
     account.member_email = profile.get("email") or account.member_email
@@ -88,7 +106,7 @@ def connect_account(code, state_data):
 def load_organizations(account, token, client=None):
     """Fill the company pages the member administers. Needs an organization admin scope; a 403
     simply leaves the table empty."""
-    client = client or get_client()
+    client = client or get_client(app=account.oauth_app)
     try:
         acls = client.organization_acls(token)
     except LinkedInAPIError as e:

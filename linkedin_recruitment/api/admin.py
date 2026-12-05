@@ -76,9 +76,12 @@ def test_connection():
 def connect_account(account=None):
     """Start OAuth for a LinkedIn Account; returns the LinkedIn sign-in URL."""
     _manager()
-    if account and not frappe.db.exists("LinkedIn Account", account):
-        frappe.throw(_("LinkedIn Account {0} does not exist.").format(account))
-    return oauth.start("account", account=account)
+    app = None
+    if account:
+        if not frappe.db.exists("LinkedIn Account", account):
+            frappe.throw(_("LinkedIn Account {0} does not exist.").format(account))
+        app = frappe.db.get_value("LinkedIn Account", account, "oauth_app")
+    return oauth.start("account", account=account, app=app)
 
 
 @frappe.whitelist(methods=["POST"])

@@ -45,7 +45,7 @@ LinkedIn decides which APIs a developer app may use. The app works with whatever
 | --- | --- | --- |
 | Apply with LinkedIn page, connecting accounts | Sign In with LinkedIn using OpenID Connect | Yes |
 | Posts as a member | Share on LinkedIn | Yes |
-| Posts as the company page | Community Management API | Application and review |
+| Posts as the company page | Community Management API, on a **second** developer app with no other products (LinkedIn requires it to be the only product); enter it under **LinkedIn Settings → Company Posts → Page Posting App** | Application and review |
 | Publish jobs (Job Posting API) | Job Posting API partner access | LinkedIn partner program |
 | Easy Apply into Frappe HR | Apply Connect | LinkedIn partner program |
 

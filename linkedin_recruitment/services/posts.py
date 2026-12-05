@@ -71,7 +71,7 @@ def publish(post_name):
     except P.PayloadError as e:
         return _failed(post, "\n".join(e.problems))
     try:
-        urn = get_client(settings).create_post(token, body, reference=("LinkedIn Post", post.name))
+        urn = get_client(settings, app=account.oauth_app).create_post(token, body, reference=("LinkedIn Post", post.name))
     except LinkedInAPIError as e:
         return _failed(post, api_error_text(e))
     post.organization_urn = author if author.startswith("urn:li:organization:") else post.organization_urn
@@ -90,9 +90,9 @@ def delete(post_name):
     post = frappe.get_doc("LinkedIn Post", post_name)
     if post.status != "Published" or not post.post_urn:
         frappe.throw(_("Only published posts can be deleted from LinkedIn."))
-    token, _account = member_token(post.account)
+    token, account = member_token(post.account)
     try:
-        get_client().delete_post(token, post.post_urn, reference=("LinkedIn Post", post.name))
+        get_client(app=account.oauth_app).delete_post(token, post.post_urn, reference=("LinkedIn Post", post.name))
     except LinkedInAPIError as e:
         if e.status != 404:  # already gone on LinkedIn
             frappe.throw(api_error_text(e))

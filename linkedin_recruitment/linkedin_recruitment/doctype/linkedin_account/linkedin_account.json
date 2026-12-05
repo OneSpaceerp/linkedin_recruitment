@@ -8,6 +8,7 @@
  "field_order": [
   "account_name",
   "status",
+  "oauth_app",
   "col1",
   "connected_by",
   "connected_on",
@@ -44,6 +45,14 @@
    "read_only": 1,
    "in_list_view": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "oauth_app",
+   "fieldtype": "Select",
+   "label": "Connected Through",
+   "options": "Sign-in App\nPage Posting App",
+   "default": "Sign-in App",
+   "description": "Page Posting App: the second LinkedIn app that has only the Community Management API, for posting as the company page."
   },
   {
    "fieldname": "col1",
@@ -153,7 +162,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-06 12:00:00.000000",
+ "modified": "2026-12-06 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Recruitment",
  "name": "LinkedIn Account",
