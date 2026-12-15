@@ -79,10 +79,12 @@ class LinkedInClient:
     # ------------------------------------------------------------------------------ transport
 
     def request(self, method, url, *, token=None, json_body=None, form=None, headers=None, version=None,
-                protocol_v2=False, operation="", reference=None, raw=False):
+                protocol_v2=False, operation="", reference=None, raw=False, log_body=None, mask_query=False):
         """One call with retries for 429/5xx and connection errors. Returns (status, body, response).
 
         ``body`` is parsed JSON (or None); with ``raw`` the response content is not decoded.
+        ``log_body`` replaces what the sync log records as the request body (used for binary
+        uploads); ``mask_query`` logs the URL without its query string (signed upload URLs).
         Raises LinkedInAPIError for any non-2xx after the retries.
         """
         url = url if url.startswith("http") else C.API_BASE + url
@@ -124,9 +126,15 @@ class LinkedInClient:
             message, code = ("", "")
             if not ok:
                 message, code = (str(error), "") if error else _error_message(status, body, text)
+            logged_url = url.split("?")[0] + ("?***" if "?" in url else "") if mask_query else (
+                url.split("?")[0] if "accessToken" in url else url)
+            if log_body is not None:
+                logged_body = log_body
+            else:
+                logged_body = _scrub(json_body if json_body is not None else form)
             self._log(
-                method=method, url=url.split("?")[0] if "accessToken" in url else url, status=status,
-                duration_ms=duration, request_body=_scrub(json_body if json_body is not None else form),
+                method=method, url=logged_url, status=status,
+                duration_ms=duration, request_body=logged_body,
                 response_body=None if raw else (_scrub(body) if body is not None else text[:4000]),
                 request_id=request_id, error=message, operation=operation, attempt=attempt, reference=reference,
             )
@@ -234,6 +242,39 @@ class LinkedInClient:
     def delete_post(self, token, urn, reference=None):
         self.request("DELETE", f"{C.POSTS_PATH}/{quote(urn, safe='')}", token=token, version=self.marketing_version,
                      protocol_v2=True, headers={"X-RestLi-Method": "DELETE"}, operation="Delete Post", reference=reference)
+
+    # --------------------------------------------------------------------------------- images
+
+    def initialize_image_upload(self, token, owner, reference=None):
+        """POST /rest/images?action=initializeUpload -> (upload_url, image_urn). ``owner`` is the
+        organization or person URN the post will be published as."""
+        _, body, _ = self.request(
+            "POST", f"{C.IMAGES_PATH}?action=initializeUpload", token=token,
+            json_body={"initializeUploadRequest": {"owner": owner}}, version=self.marketing_version,
+            protocol_v2=True, headers={"Content-Type": "application/json"}, operation="Initialize Image Upload",
+            reference=reference,
+        )
+        value = (body or {}).get("value") or {}
+        if not value.get("uploadUrl") or not value.get("image"):
+            raise LinkedInAPIError("LinkedIn returned no upload URL for the image.", status=200, body=body)
+        return value["uploadUrl"], value["image"]
+
+    def upload_image(self, upload_url, token, content, file_name="", content_type="", reference=None):
+        """PUT the image bytes to the upload URL from initialize_image_upload."""
+        self.request(
+            "PUT", upload_url, token=token, form=content, version=self.marketing_version, protocol_v2=True,
+            headers={"Content-Type": "application/octet-stream"}, operation="Upload Image", reference=reference,
+            log_body={"file_name": file_name, "content_type": content_type, "bytes": len(content or b"")},
+            mask_query=True,
+        )
+
+    def image_status(self, token, image_urn, reference=None):
+        """GET /rest/images/{urn} -> status (WAITING_UPLOAD, PROCESSING, AVAILABLE, PROCESSING_FAILED)."""
+        _, body, _ = self.request(
+            "GET", f"{C.IMAGES_PATH}/{quote(image_urn, safe='')}", token=token, version=self.marketing_version,
+            protocol_v2=True, operation="Image Status", reference=reference,
+        )
+        return (body or {}).get("status") or ""
 
     # ---------------------------------------------------------------------------------- media
 

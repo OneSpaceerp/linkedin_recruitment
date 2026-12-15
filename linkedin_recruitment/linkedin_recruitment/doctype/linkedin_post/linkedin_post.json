@@ -23,6 +23,8 @@
   "link_url",
   "link_title",
   "link_description",
+  "images_section",
+  "images",
   "error_section",
   "error_message"
  ],
@@ -138,6 +140,18 @@
    "label": "Link Description"
   },
   {
+   "fieldname": "images_section",
+   "fieldtype": "Section Break",
+   "label": "Images",
+   "description": "One image, or 2 to 20. When a post has images, LinkedIn shows them instead of the link card."
+  },
+  {
+   "fieldname": "images",
+   "fieldtype": "Table",
+   "label": "Images",
+   "options": "LinkedIn Post Image"
+  },
+  {
    "fieldname": "error_section",
    "fieldtype": "Section Break",
    "label": "Last Error",
@@ -153,7 +167,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-06 12:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Recruitment",
  "name": "LinkedIn Post",

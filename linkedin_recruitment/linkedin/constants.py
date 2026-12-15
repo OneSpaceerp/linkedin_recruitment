@@ -8,6 +8,7 @@ USERINFO_PATH = "/v2/userinfo"  # OpenID Connect, unversioned
 JOB_POSTINGS_PATH = "/rest/simpleJobPostings"
 JOB_TASKS_PATH = "/rest/simpleJobPostingTasks"
 POSTS_PATH = "/rest/posts"
+IMAGES_PATH = "/rest/images"
 ORG_ACLS_PATH = "/rest/organizationAcls"
 ORGANIZATIONS_PATH = "/rest/organizations"
 

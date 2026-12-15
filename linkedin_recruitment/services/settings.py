@@ -190,23 +190,33 @@ def renew_member_token(account_name):
 
 
 def member_token(account_name):
-    """(access token, account doc) for a connected LinkedIn Account, refreshing it when it expires
-    within ten minutes and a refresh token exists. Raises with a clear message otherwise."""
+    """(access token, account doc) for a connected LinkedIn Account.
+
+    Before any call: when the token expires within a day and a refresh token exists, it is renewed
+    through the app the account is Connected Through, saved, and the refresh call is logged. A
+    failed refresh still uses the current token while it is valid; only an expired token stops."""
+    from linkedin_recruitment.linkedin.posting import token_action
+
     account = frappe.get_doc("LinkedIn Account", account_name)
     if account.status != "Connected":
         frappe.throw(_("LinkedIn Account {0} is not connected. Open it and click Connect.").format(account_name))
-    soon = add_to_date(now_datetime(), minutes=10)
-    if account.expires_at and get_datetime(account.expires_at) <= soon:
-        refresh = account.get_password("refresh_token", raise_exception=False)
-        if not refresh:
-            account.db_set("status", "Expired")
-            frappe.throw(_("The LinkedIn sign-in for {0} has expired. Open the account and click Connect again.").format(account_name))
+    refresh = account.get_password("refresh_token", raise_exception=False) if account.expires_at else None
+    now = now_datetime()
+    expires = get_datetime(account.expires_at) if account.expires_at else None
+    action = token_action(expires, now, bool(refresh))
+    if action == "refresh":
         try:
             body = get_client(app=account.oauth_app).refresh_member_token(refresh)
         except LinkedInAPIError as e:
+            if expires and expires > now:
+                frappe.log_error(title=f"LinkedIn token refresh for {account_name}", message=api_error_text(e))
+                return account.get_password("access_token"), account
             account.db_set("status", "Expired")
             frappe.throw(_("Could not renew the LinkedIn sign-in for {0}: {1}").format(account_name, api_error_text(e)))
         store_member_tokens(account, body)
         account.flags.ignore_permissions = True
         account.save()
+    elif action == "expired":
+        account.db_set("status", "Expired")
+        frappe.throw(_("The LinkedIn sign-in for {0} has expired. Open the account and click Connect again.").format(account_name))
     return account.get_password("access_token"), account

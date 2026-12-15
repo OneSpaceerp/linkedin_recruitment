@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from linkedin_recruitment.linkedin import applications as A
 from linkedin_recruitment.linkedin import branding, csv_import
 from linkedin_recruitment.linkedin import payloads as P
+from linkedin_recruitment.linkedin import posting as M
 from linkedin_recruitment.linkedin import signatures as S
 from linkedin_recruitment.linkedin.client import LinkedInAPIError, LinkedInClient
 
@@ -155,7 +156,7 @@ class TestPostPayload(unittest.TestCase):
     def test_article_post(self):
         body = P.post_payload("urn:li:organization:5515715", "We're hiring (2 roles) #now", link="https://x.io/j",
                               title="Engineer", description="<p>Great <b>team</b></p>", tags="hiring, Cairo jobs, #Hiring")
-        self.assertEqual(body["commentary"], "We're hiring \\(2 roles\\) \\#now\n\n#hiring #CairoJobs")
+        self.assertEqual(body["commentary"], "We're hiring \\(2 roles\\) #now\n\n#hiring #CairoJobs")
         self.assertEqual(body["content"]["article"], {"source": "https://x.io/j", "title": "Engineer",
                                                       "description": "Great team"})
         self.assertEqual(body["distribution"]["feedDistribution"], "MAIN_FEED")
@@ -368,6 +369,235 @@ class TestBranding(unittest.TestCase):
         self.assertGreaterEqual(branding.contrast(t["brand_text"], t["surface"]), 4.5)
         self.assertEqual(branding.theme("Nope")["style"], "light")
         self.assertEqual(branding.theme()["brand"], branding.DEFAULT_BRAND)
+
+
+# ------------------------------------------------------------------ posts: images, text, tokens
+
+# Request bodies produced by the code before images were added (captured from that code), for
+# posts without images. They must not change.
+LEGACY_BODIES = {
+    "li_post_00001": (
+        dict(author="urn:li:organization:86907124",
+             commentary="We're hiring! Join KAYAN IMPORT as Application Engineer in Sheikh Zayed City, Giza.\n\n"
+                        "Apply here: https://onespace.kayan-eg.net/linkedin-apply/HR-OPN-2026-0001",
+             link="https://onespace.kayan-eg.net/linkedin-apply/HR-OPN-2026-0001", title="Application Engineer",
+             description="Technical Office Department · Full-time · Sheikh Zayed City, Giza Job Summary",
+             visibility="PUBLIC", tags="hiring, jobs"),
+        {"author": "urn:li:organization:86907124",
+         "commentary": "We're hiring! Join KAYAN IMPORT as Application Engineer in Sheikh Zayed City, Giza.\n\n"
+                       "Apply here: https://onespace.kayan-eg.net/linkedin-apply/HR-OPN-2026-0001\n\n#hiring #jobs",
+         "visibility": "PUBLIC",
+         "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
+         "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False,
+         "content": {"article": {"source": "https://onespace.kayan-eg.net/linkedin-apply/HR-OPN-2026-0001",
+                                 "title": "Application Engineer",
+                                 "description": "Technical Office Department · Full-time · Sheikh Zayed City, Giza Job Summary"}}},
+    ),
+    "reserved_no_hash": (
+        dict(author="urn:li:person:abc",
+             commentary="Senior engineer (MEP) [Cairo] {urgent} <b> a@b *x* _y_ ~z~ | back\\slash",
+             link=None, title=None, description=None, visibility="CONNECTIONS", tags=""),
+        {"author": "urn:li:person:abc",
+         "commentary": "Senior engineer \\(MEP\\) \\[Cairo\\] \\{urgent\\} \\<b\\> a\\@b \\*x\\* \\_y\\_ \\~z\\~ \\| back\\\\slash",
+         "visibility": "CONNECTIONS",
+         "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []},
+         "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False},
+    ),
+}
+
+
+def make_image(fmt="PNG", size=(4, 3), frames=1):
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    first = Image.new("RGB", size, (204, 17, 17))
+    if frames > 1:
+        first.save(buffer, format="GIF", save_all=True,
+                   append_images=[Image.new("RGB", size, (i % 255, 0, 0)) for i in range(1, frames)])
+    else:
+        first.save(buffer, format=fmt)
+    return buffer.getvalue()
+
+
+def init_response(n):
+    return FakeResponse(200, {"value": {"uploadUrl": f"https://www.linkedin.com/dms-uploads/img{n}?sig=SECRET{n}",
+                                        "image": f"urn:li:image:IMG{n}", "uploadUrlExpiresAt": 1}})
+
+
+class TestPostCompatibility(unittest.TestCase):
+    def test_posts_without_images_send_the_same_body(self):
+        for name, (args, expected) in LEGACY_BODIES.items():
+            with self.subTest(name):
+                body = P.post_payload(args["author"], args["commentary"], link=args["link"], title=args["title"],
+                                      description=args["description"], visibility=args["visibility"], tags=args["tags"])
+                self.assertEqual(body, expected)
+                self.assertEqual(P.post_payload(args["author"], args["commentary"], link=args["link"],
+                                                title=args["title"], description=args["description"],
+                                                visibility=args["visibility"], tags=args["tags"], images=[]), expected)
+
+
+class TestLittleText(unittest.TestCase):
+    def test_reserved_characters_are_escaped(self):
+        self.assertEqual(P.escape_little("( ) [ ] { } < > @ * _ ~ | \\"),
+                         "\\( \\) \\[ \\] \\{ \\} \\< \\> \\@ \\* \\_ \\~ \\| \\\\")
+
+    def test_hashtags_stay_hashtags(self):
+        self.assertEqual(P.escape_little("Join us #hiring #مهندس (Cairo)"), "Join us #hiring #مهندس \\(Cairo\\)")
+        self.assertEqual(P.escape_little("#jobs at start"), "#jobs at start")
+        self.assertEqual(P.escape_little("line\n#Egypt"), "line\n#Egypt")
+
+    def test_other_hashes_are_escaped(self):
+        self.assertEqual(P.escape_little("C# and F#"), "C\\# and F\\#")
+        self.assertEqual(P.escape_little("room # 4"), "room \\# 4")
+        self.assertEqual(P.escape_little("##double"), "\\#\\#double")
+        self.assertEqual(P.escape_little("#cairo_jobs"), "#cairo\\_jobs")
+
+    def test_hashtag_field_not_doubled(self):
+        body = P.post_payload("urn:li:organization:1", "We're hiring #Hiring in Cairo", tags="hiring, jobs, Cairo jobs")
+        self.assertEqual(body["commentary"], "We're hiring #Hiring in Cairo\n\n#jobs #CairoJobs")
+        body = P.post_payload("urn:li:organization:1", "Open roles #hiring #jobs", tags="hiring, jobs")
+        self.assertEqual(body["commentary"], "Open roles #hiring #jobs")
+        self.assertEqual(P.hashtags("hiring, jobs", exclude={"jobs"}), "#hiring")
+
+
+class TestAuthor(unittest.TestCase):
+    def test_organization_fallback(self):
+        self.assertEqual(P.choose_author("Organization", "urn:li:organization:5", "urn:li:organization:6", "7"),
+                         "urn:li:organization:5")
+        self.assertEqual(P.choose_author("Organization", None, "urn:li:organization:86907124", "7"),
+                         "urn:li:organization:86907124")
+        self.assertEqual(P.choose_author("Organization", "", "", "7"), "urn:li:organization:7")
+        with self.assertRaises(P.PayloadError):
+            P.choose_author("Organization", None, None, None)
+
+    def test_member(self):
+        self.assertEqual(P.choose_author("Member", "urn:li:organization:5", None, None, "urn:li:person:x"),
+                         "urn:li:person:x")
+        with self.assertRaises(P.PayloadError):
+            P.choose_author("Member", None, None, None, None)
+
+
+class TestTokenRefresh(unittest.TestCase):
+    now = datetime(2026, 12, 15, 12, 0)
+
+    def test_refresh_within_a_day(self):
+        self.assertEqual(M.token_action(self.now + timedelta(hours=23), self.now, True), "refresh")
+        self.assertEqual(M.token_action(self.now - timedelta(minutes=1), self.now, True), "refresh")
+
+    def test_no_refresh_needed(self):
+        self.assertEqual(M.token_action(self.now + timedelta(days=2), self.now, True), "ok")
+        self.assertEqual(M.token_action(None, self.now, False), "ok")
+
+    def test_without_refresh_token(self):
+        self.assertEqual(M.token_action(self.now + timedelta(hours=5), self.now, False), "ok")
+        self.assertEqual(M.token_action(self.now - timedelta(seconds=1), self.now, False), "expired")
+
+    def test_refresh_uses_the_accounts_app_client(self):
+        logs = []
+        session = FakeSession([FakeResponse(200, {"access_token": "NEW", "expires_in": 5184000, "refresh_token": "R2",
+                                                  "refresh_token_expires_in": 31536000})])
+        client = LinkedInClient("posting-app-id", "posting-secret", session=session, logger=logs.append,
+                                sleep=lambda s: None)
+        body = client.refresh_member_token("R1")
+        form = session.calls[0][2]["data"]
+        self.assertEqual((form["grant_type"], form["client_id"], form["refresh_token"]),
+                         ("refresh_token", "posting-app-id", "R1"))
+        self.assertEqual(body["access_token"], "NEW")
+        self.assertEqual(logs[0]["operation"], "Refresh Member Token")
+        self.assertEqual(logs[0]["request_body"]["client_secret"], "***")
+        self.assertEqual(logs[0]["request_body"]["refresh_token"], "***")
+        self.assertEqual(logs[0]["response_body"]["access_token"], "***")
+
+
+class TestImages(unittest.TestCase):
+    def client(self, responses):
+        logs = []
+        session = FakeSession(responses)
+        return LinkedInClient("id", "secret", marketing_version="202611", session=session, logger=logs.append,
+                              sleep=lambda s: None), session, logs
+
+    def test_single_image(self):
+        client, session, logs = self.client([init_response(1), FakeResponse(201, None)])
+        png = make_image("PNG")
+        images = M.upload_images(client, "tok", "urn:li:organization:86907124",
+                                 [{"name": "team.png", "content": png, "alt_text": " Our team "}])
+        self.assertEqual(images, [{"id": "urn:li:image:IMG1", "alt_text": "Our team"}])
+        method, url, kw = session.calls[0]
+        self.assertEqual((method, url), ("POST", "https://api.linkedin.com/rest/images?action=initializeUpload"))
+        self.assertEqual(kw["json"], {"initializeUploadRequest": {"owner": "urn:li:organization:86907124"}})
+        for _method, _url, call in session.calls:
+            self.assertEqual(call["headers"]["LinkedIn-Version"], "202611")
+            self.assertEqual(call["headers"]["X-Restli-Protocol-Version"], "2.0.0")
+            self.assertEqual(call["headers"]["Authorization"], "Bearer tok")
+        method, url, kw = session.calls[1]
+        self.assertEqual((method, url, kw["data"]), ("PUT", "https://www.linkedin.com/dms-uploads/img1?sig=SECRET1", png))
+        self.assertEqual(logs[1]["url"], "https://www.linkedin.com/dms-uploads/img1?***")
+        self.assertEqual(logs[1]["request_body"], {"file_name": "team.png", "content_type": "image/png", "bytes": len(png)})
+        self.assertNotIn("tok", json.dumps(logs, default=str))
+        body = P.post_payload("urn:li:organization:86907124", "Meet the team", link="https://x.io/j", images=images)
+        self.assertEqual(body["content"], {"media": {"id": "urn:li:image:IMG1", "altText": "Our team"}})
+
+    def test_multi_image(self):
+        client, session, _ = self.client([init_response(1), FakeResponse(201, None), init_response(2),
+                                          FakeResponse(201, None), init_response(3), FakeResponse(201, None)])
+        files = [{"name": "a.jpg", "content": make_image("JPEG"), "alt_text": "A"},
+                 {"name": "b.png", "content": make_image("PNG"), "alt_text": ""},
+                 {"name": "c.gif", "content": make_image(frames=3), "alt_text": "C"}]
+        images = M.upload_images(client, "tok", "urn:li:person:abc", files)
+        self.assertEqual([c[0] for c in session.calls], ["POST", "PUT"] * 3)
+        body = P.post_payload("urn:li:person:abc", "Site visit", link="https://x.io/j", images=images)
+        self.assertEqual(body["content"], {"multiImage": {"images": [
+            {"id": "urn:li:image:IMG1", "altText": "A"}, {"id": "urn:li:image:IMG2"},
+            {"id": "urn:li:image:IMG3", "altText": "C"}]}})
+        self.assertNotIn("article", json.dumps(body))
+
+    def test_upload_failure_stops_before_posting(self):
+        client, session, _ = self.client([init_response(1), FakeResponse(201, None), init_response(2),
+                                          FakeResponse(400, {"message": "Bad image", "status": 400})])
+        files = [{"name": "ok.png", "content": make_image()}, {"name": "broken.png", "content": make_image()},
+                 {"name": "never.png", "content": make_image()}]
+        with self.assertRaises(M.ImageError) as ctx:
+            M.upload_images(client, "tok", "urn:li:organization:1", files)
+        self.assertEqual(ctx.exception.index, 2)
+        self.assertIn("broken.png", str(ctx.exception))
+        self.assertIn("Bad image", str(ctx.exception))
+        self.assertEqual(len(session.calls), 4)  # third image never started, no post call
+        self.assertFalse(any("/rest/posts" in c[1] for c in session.calls))
+
+    def test_bad_file_rejected_before_any_upload(self):
+        client, session, _ = self.client([])
+        with self.assertRaises(M.ImageError) as ctx:
+            M.upload_images(client, "tok", "urn:li:organization:1",
+                            [{"name": "ok.png", "content": make_image()}, {"name": "doc.pdf", "content": b"%PDF-1.4"}])
+        self.assertEqual(ctx.exception.index, 2)
+        self.assertEqual(session.calls, [])
+
+    def test_waits_until_available(self):
+        client, session, _ = self.client([init_response(1), FakeResponse(201, None),
+                                          FakeResponse(200, {"status": "PROCESSING"}),
+                                          FakeResponse(200, {"status": "AVAILABLE"})])
+        sleeps = []
+        M.upload_images(client, "tok", "urn:li:organization:1", [{"name": "a.png", "content": make_image()}],
+                        wait_until_available=True, sleep=sleeps.append)
+        self.assertEqual(session.calls[2][1], "https://api.linkedin.com/rest/images/urn%3Ali%3Aimage%3AIMG1")
+        self.assertEqual(sleeps, [1.5])
+
+    def test_processing_failed(self):
+        client, _, _ = self.client([init_response(1), FakeResponse(201, None),
+                                    FakeResponse(200, {"status": "PROCESSING_FAILED"})])
+        with self.assertRaises(M.ImageError):
+            M.upload_images(client, "tok", "urn:li:organization:1", [{"name": "a.png", "content": make_image()}],
+                            wait_until_available=True)
+
+    def test_limits(self):
+        with self.assertRaises(P.PayloadError):
+            P.post_payload("urn:li:organization:1", "x", images=[{"id": f"urn:li:image:{i}"} for i in range(21)])
+        with self.assertRaises(P.PayloadError):
+            P.post_payload("urn:li:organization:1", "x", images=[{"id": "not-uploaded"}])
+        with self.assertRaises(ValueError):
+            M.inspect_image(make_image("BMP"))
 
 
 if __name__ == "__main__":

@@ -318,43 +318,105 @@ def summarise_tasks(tasks):
 # -------------------------------------------------------------------------------------- posts
 
 _LITTLE_RESERVED = re.compile(r"([\\|{}@\[\]()<>#*_~])")
+# A hashtag: '#' not glued to a preceding word or '#', followed by letters/digits (any script).
+# LinkedIn's little format reads that as HashtagElement ('#' SINGLE_WORD), so it is left as is.
+_HASHTAG = re.compile(r"(?<![\w#\\])#([^\W_]+)")
+MAX_IMAGES = 20
 
 
 def escape_little(text):
-    """Escape LinkedIn 'little' text-format characters so commentary is shown literally."""
-    return _LITTLE_RESERVED.sub(r"\\\1", text or "")
+    """Escape LinkedIn 'little' text-format characters so commentary is shown literally.
+
+    Every reserved character is backslash-escaped, except the '#' of a hashtag (#hiring), which
+    stays a real, clickable hashtag. A lone or glued '#' (C#, # 1) is escaped like the rest."""
+    text = text or ""
+    out, pos = [], 0
+    for match in _HASHTAG.finditer(text):
+        out.append(_LITTLE_RESERVED.sub(r"\\\1", text[pos:match.start()]))
+        out.append(match.group(0))
+        pos = match.end()
+    out.append(_LITTLE_RESERVED.sub(r"\\\1", text[pos:]))
+    return "".join(out)
 
 
-def hashtags(raw):
+def hashtags_in(text):
+    """Lower-cased hashtag words already written in ``text``."""
+    return {m.group(1).lower() for m in _HASHTAG.finditer(text or "")}
+
+
+def hashtags(raw, exclude=()):
     """'hiring, #jobs, Cairo jobs' -> '#hiring #jobs #CairoJobs'.
 
     Commas, semicolons and new lines separate tags; words inside one tag are joined in CamelCase;
-    duplicates (any case) are dropped."""
+    duplicates (any case) and tags in ``exclude`` (lower-case words) are dropped."""
+    skip = {t.lower() for t in exclude}
     tags = []
     for part in re.split(r"[,\n;]+", raw or ""):
         words = part.strip().lstrip("#").split()
         joined = words[0] if len(words) == 1 else "".join(w[:1].upper() + w[1:] for w in words)
         word = re.sub(r"\W", "", joined or "")
-        if word and word.lower() not in {t.lower() for t in tags}:
+        if word and word.lower() not in skip and word.lower() not in {t.lower() for t in tags}:
             tags.append(word)
     return " ".join(f"#{t}" for t in tags)
 
 
-def post_payload(author_urn, commentary, link=None, title=None, description=None, visibility="PUBLIC", tags=""):
-    """Posts API body for an organic post, optionally with an article card linking to the job."""
+def choose_author(post_as, post_organization=None, account_organization=None, settings_organization_id=None,
+                  member_urn=None):
+    """The URN a post is published as (and its images are owned by).
+
+    Member: the connected member. Organization: the post's own organization, else the account's
+    default organization, else the Organization ID in LinkedIn Settings. Raises PayloadError."""
+    if post_as == "Member":
+        if not member_urn:
+            raise PayloadError(["The LinkedIn Account has no member id. Connect it again."])
+        return member_urn
+    for urn in (post_organization, account_organization):
+        if (urn or "").startswith("urn:li:organization:"):
+            return urn
+    if settings_organization_id:
+        return f"urn:li:organization:{settings_organization_id}"
+    raise PayloadError(["Set the organization to post as (on the post, the LinkedIn Account or LinkedIn Settings)."])
+
+
+def image_content(images):
+    """Posts API content for uploaded images: [{'id': 'urn:li:image:...', 'alt_text': '...'}]."""
+    items = []
+    for image in images:
+        item = {"id": image["id"]}
+        if image.get("alt_text"):
+            item["altText"] = image["alt_text"][:4086]
+        items.append(item)
+    if len(items) == 1:
+        return {"media": items[0]}
+    return {"multiImage": {"images": items}}
+
+
+def post_payload(author_urn, commentary, link=None, title=None, description=None, visibility="PUBLIC", tags="",
+                 images=None):
+    """Posts API body for an organic post.
+
+    With ``images`` (uploaded, 1 to 20) the post carries them and no link card: LinkedIn takes one
+    content type per post. Without images the body is exactly what earlier versions sent, apart
+    from hashtags now staying hashtags and the Hashtags field not repeating tags in the text."""
     problems = []
     if not re.match(r"^urn:li:(organization|person):\w+", author_urn or ""):
         problems.append("The post author must be an organization or member URN.")
     text = escape_little((commentary or "").strip())
-    if tags:
-        text = f"{text}\n\n{hashtags(tags)}" if text else hashtags(tags)
+    extra = hashtags(tags, exclude=hashtags_in(text)) if tags else ""
+    if extra:
+        text = f"{text}\n\n{extra}" if text else extra
     if not text:
         problems.append("The post text is empty.")
     if len(text) > C.POST_COMMENTARY_MAX:
         problems.append(f"The post text is {len(text)} characters; LinkedIn accepts at most {C.POST_COMMENTARY_MAX}.")
     if visibility not in ("PUBLIC", "CONNECTIONS", "LOGGED_IN"):
         problems.append(f"Unknown visibility {visibility!r}.")
-    if link and not re.match(r"^https?://", link):
+    images = list(images or [])
+    if len(images) > MAX_IMAGES:
+        problems.append(f"A post can have at most {MAX_IMAGES} images; this one has {len(images)}.")
+    if any(not str(i.get("id", "")).startswith("urn:li:image:") for i in images):
+        problems.append("Every image must be uploaded to LinkedIn before the post is created.")
+    if link and not images and not re.match(r"^https?://", link):
         problems.append("The link must be a full http(s) address.")
     if problems:
         raise PayloadError(problems)
@@ -367,7 +429,9 @@ def post_payload(author_urn, commentary, link=None, title=None, description=None
         "lifecycleState": "PUBLISHED",
         "isReshareDisabledByAuthor": False,
     }
-    if link:
+    if images:
+        body["content"] = image_content(images)
+    elif link:
         article = {"source": link, "title": (title or link)[:200]}
         if description:
             article["description"] = plain_text(description)[:250]

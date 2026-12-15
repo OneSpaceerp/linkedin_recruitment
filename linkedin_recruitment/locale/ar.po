@@ -326,3 +326,24 @@ msgstr "زيارة الموقع"
 
 msgid "Application"
 msgstr "الطلب"
+
+msgid "Images"
+msgstr "الصور"
+
+msgid "Image"
+msgstr "الصورة"
+
+msgid "Alt Text"
+msgstr "النص البديل"
+
+msgid "Image upload"
+msgstr "رفع الصور"
+
+msgid "LinkedIn Post Image"
+msgstr "صورة منشور LinkedIn"
+
+msgid "A LinkedIn post can have at most {0} images."
+msgstr "يمكن أن يحتوي منشور LinkedIn على {0} صورة كحد أقصى."
+
+msgid "Not posted. {0}"
+msgstr "لم يُنشر. {0}"

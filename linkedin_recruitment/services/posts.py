@@ -5,6 +5,7 @@ from frappe import _
 from frappe.utils import cint, now_datetime
 
 from linkedin_recruitment.linkedin import payloads as P
+from linkedin_recruitment.linkedin import posting as M
 from linkedin_recruitment.linkedin.client import LinkedInAPIError
 
 from .jobs import apply_url, location_for
@@ -34,18 +35,36 @@ def draft_for_job_opening(job_opening_name, settings=None):
 
 
 def author_urn(post, account, settings=None):
-    if post.post_as == "Member":
-        if not account.member_urn:
-            frappe.throw(_("LinkedIn Account {0} has no member id. Connect it again.").format(account.name))
-        return account.member_urn
-    if post.organization_urn:
-        return post.organization_urn
-    if account.default_organization:
-        return account.default_organization
+    """Who the post is published as; also the owner of its images (one rule for both)."""
     settings = settings or get_settings()
-    if settings.organization_id:
-        return f"urn:li:organization:{settings.organization_id}"
-    frappe.throw(_("Set the organization to post as (on the post, the LinkedIn Account or LinkedIn Settings)."))
+    try:
+        return P.choose_author(post.post_as, post.organization_urn, account.default_organization,
+                               settings.organization_id, account.member_urn)
+    except P.PayloadError:
+        if post.post_as == "Member":
+            frappe.throw(_("LinkedIn Account {0} has no member id. Connect it again.").format(account.name))
+        frappe.throw(_("Set the organization to post as (on the post, the LinkedIn Account or LinkedIn Settings)."))
+
+
+def load_images(post):
+    """[{name, content, alt_text}] from the post's Images rows (files stored on this site)."""
+    images = []
+    for index, row in enumerate(post.get("images") or [], start=1):
+        url = (row.image or "").strip()
+        if not url.startswith(("/files/", "/private/files/")):
+            raise M.ImageError(index, url or "?", _("upload the image to this site (an outside link cannot be posted)"))
+        name = frappe.db.get_value("File", {"file_url": url}, "name")
+        if not name:
+            raise M.ImageError(index, url, _("the file is missing"))
+        file_doc = frappe.get_doc("File", name)
+        images.append({"name": file_doc.file_name or url.rsplit("/", 1)[-1], "content": file_doc.get_content(),
+                       "alt_text": row.alt_text})
+    return images
+
+
+def can_read_images(author, account):
+    """Organization tokens with r_organization_social can read image status; w_member_social cannot."""
+    return author.startswith("urn:li:organization:") and "r_organization_social" in (account.scopes or "").split()
 
 
 def _failed(post, message):
@@ -64,14 +83,26 @@ def publish(post_name):
         frappe.throw(_("This post is already on LinkedIn."))
     token, account = member_token(post.account)
     author = author_urn(post, account, settings)
-    try:
-        body = P.post_payload(author, post.commentary, link=post.link_url, title=post.link_title,
-                              description=post.link_description, visibility=post.visibility or "PUBLIC",
-                              tags=post.hashtags)
+    rows = post.get("images") or []
+    payload_args = dict(link=post.link_url, title=post.link_title, description=post.link_description,
+                        visibility=post.visibility or "PUBLIC", tags=post.hashtags)
+    try:  # check the text before uploading anything, so a bad post leaves no uploads behind
+        P.post_payload(author, post.commentary, images=[{"id": "urn:li:image:check"}] * len(rows), **payload_args)
     except P.PayloadError as e:
         return _failed(post, "\n".join(e.problems))
+
+    client = get_client(settings, app=account.oauth_app)
+    reference = ("LinkedIn Post", post.name)
+    uploaded = []
+    if rows:
+        try:
+            uploaded = M.upload_images(client, token, author, load_images(post), reference=reference,
+                                       wait_until_available=can_read_images(author, account))
+        except M.ImageError as e:
+            return _failed(post, _("Not posted. {0}").format(e))
+    body = P.post_payload(author, post.commentary, images=uploaded, **payload_args)
     try:
-        urn = get_client(settings, app=account.oauth_app).create_post(token, body, reference=("LinkedIn Post", post.name))
+        urn = client.create_post(token, body, reference=reference)
     except LinkedInAPIError as e:
         return _failed(post, api_error_text(e))
     post.organization_urn = author if author.startswith("urn:li:organization:") else post.organization_urn

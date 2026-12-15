@@ -82,8 +82,14 @@ def preview_posting(posting):
 
 @frappe.whitelist(methods=["POST"])
 def draft_post(job_opening):
-    """Create a Draft LinkedIn Post from the settings template and return its name."""
+    """Return the opening's open draft (Draft or Failed), untouched so edited text is kept, or
+    create a new Draft from the settings template. Returns the post name."""
     _can("Job Opening", "read", job_opening)
+    existing = frappe.get_all("LinkedIn Post", filters={"job_opening": job_opening, "status": ["in", ["Draft", "Failed"]]},
+                              pluck="name", order_by="creation desc", limit=1)
+    if existing:
+        _can("LinkedIn Post", "read", existing[0])
+        return existing[0]
     _can("LinkedIn Post", "create")
     post = posts.draft_for_job_opening(job_opening)
     post.insert()

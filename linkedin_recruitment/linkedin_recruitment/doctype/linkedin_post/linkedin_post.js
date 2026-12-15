@@ -5,7 +5,7 @@ frappe.ui.form.on("LinkedIn Post", {
 	refresh(frm) {
 		const colors = { Published: "green", Failed: "red", Deleted: "gray", Draft: "orange" };
 		frm.page.set_indicator(__(frm.doc.status), colors[frm.doc.status] || "gray");
-		frm.toggle_enable(["commentary", "hashtags", "link_url", "link_title", "link_description", "visibility", "account", "post_as", "organization_urn"],
+		frm.toggle_enable(["commentary", "hashtags", "link_url", "link_title", "link_description", "visibility", "account", "post_as", "organization_urn", "images"],
 			frm.doc.status !== "Published");
 		if (frm.is_new()) return;
 

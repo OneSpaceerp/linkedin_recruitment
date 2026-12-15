@@ -56,9 +56,10 @@ def test_connection():
             checks.append({"ok": False, "check": _("Company posts"), "detail": _("Choose the LinkedIn Account to post with.")})
         else:
             try:
-                member_token(settings.post_account)
+                token, account = member_token(settings.post_account)
                 checks.append({"ok": True, "check": _("Company posts"),
                                "detail": _("{0} is connected.").format(settings.post_account)})
+                checks.append(image_upload_check(settings, account, token))
             except frappe.ValidationError as e:
                 frappe.clear_messages()
                 checks.append({"ok": False, "check": _("Company posts"), "detail": str(e)})
@@ -70,6 +71,44 @@ def test_connection():
     if not checks:
         checks.append({"ok": True, "check": _("Settings"), "detail": _("Saved. Turn on a feature to test it against LinkedIn.")})
     return checks
+
+
+IMAGE_ROLES = {"ADMINISTRATOR", "CONTENT_ADMIN", "DIRECT_SPONSORED_CONTENT_POSTER"}
+
+
+def image_upload_check(settings, account, token):
+    """Whether this account may upload post images, checked without writing to LinkedIn.
+
+    LinkedIn accepts rest/images uploads with w_organization_social (organization owner: the member
+    must be a page admin, content admin or DSC poster) or w_member_social (member owner)."""
+    from linkedin_recruitment.linkedin import payloads as P
+    from linkedin_recruitment.services.settings import get_client
+
+    label = _("Image upload")
+    scopes = set((account.scopes or "").split())
+    note = _("Checked from permissions only; nothing was uploaded.")
+    if (settings.post_as or "Organization") == "Member":
+        ok = "w_member_social" in scopes
+        detail = _("Member posts: w_member_social is granted.") if ok else _("w_member_social is not granted to {0}.").format(account.name)
+        return {"ok": ok, "check": label, "detail": f"{detail} {note}"}
+    if "w_organization_social" not in scopes:
+        return {"ok": False, "check": label,
+                "detail": _("{0} lacks w_organization_social: connect it through the Page Posting App.").format(account.name)}
+    try:
+        org = P.choose_author("Organization", None, account.default_organization, settings.organization_id)
+    except P.PayloadError:
+        return {"ok": False, "check": label, "detail": _("No organization to post as: set Default Organization URN.")}
+    try:
+        acls = get_client(settings, app=account.oauth_app).organization_acls(token)
+    except LinkedInAPIError as e:
+        return {"ok": False, "check": label, "detail": api_error_text(e)}
+    roles = {a["role"] for a in acls if a["organization"] == org and a["state"] == "APPROVED"}
+    if roles & IMAGE_ROLES:
+        return {"ok": True, "check": label,
+                "detail": _("{0} may upload images for {1} (role {2}). {3}").format(
+                    account.name, org, ", ".join(sorted(roles & IMAGE_ROLES)), note)}
+    return {"ok": False, "check": label,
+            "detail": _("The member is not an administrator, content admin or sponsored-content poster of {0}.").format(org)}
 
 
 @frappe.whitelist(methods=["POST"])
