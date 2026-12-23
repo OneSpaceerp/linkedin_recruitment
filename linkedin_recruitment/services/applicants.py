@@ -355,6 +355,7 @@ def set_questions(applicant, questions):
         "residence": questions["residence"],
         "expected_salary": questions["expected_salary"],
         "years_experience": questions["years_experience"],
+        "notice_period_days": questions.get("notice_period_days"),
         "latest_company": Q.latest_company(questions["experience"]),
     })
     applicant.set("experience", [])
@@ -362,17 +363,32 @@ def set_questions(applicant, questions):
         applicant.append("experience", row)
 
 
+# Job Applicant fields that other apps (e.g. an HR add-on) may define for the same answers
+OTHER_APP_FIELDS = {
+    "hr_expected_salary": "expected_salary",
+    "hr_years_experience": "years_experience",
+    "hr_notice_period_days": "notice_period_days",
+}
+
+
 def copy_questions(applicant, ja, currency=None):
     """Copy the answers to the Job Applicant's own filterable fields (custom fields from install.py)."""
     if not applicant.get("experience") and not applicant.get("residence"):
         return
+    salary = applicant.expected_salary
     values = {
         "li_residence": applicant.residence,
-        "li_expected_salary": applicant.expected_salary,
+        "li_expected_salary": salary,
         "li_years_experience": applicant.years_experience,
+        "li_notice_period_days": applicant.notice_period_days,
         "li_latest_company": applicant.latest_company,
         "li_companies": Q.company_list([r.as_dict() for r in applicant.experience]),
+        # Frappe HR's own salary expectation, so the Salary Expectation tab is not left at 0
+        "lower_range": salary,
+        "upper_range": salary,
     }
+    # same answers in fields other apps may have added for them, so no copy of a question stays empty
+    values.update({field: applicant.get(source) for field, source in OTHER_APP_FIELDS.items()})
     for field, value in values.items():
         if ja.meta.has_field(field):
             ja.set(field, value)

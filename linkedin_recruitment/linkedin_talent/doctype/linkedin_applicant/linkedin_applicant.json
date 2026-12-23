@@ -29,6 +29,7 @@
   "questions_section",
   "residence",
   "years_experience",
+  "notice_period_days",
   "col4",
   "expected_salary",
   "latest_company",
@@ -194,6 +195,12 @@
    "in_standard_filter": 1
   },
   {
+   "fieldname": "notice_period_days",
+   "fieldtype": "Int",
+   "label": "Notice Period (days)",
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "col4",
    "fieldtype": "Column Break"
   },
@@ -310,7 +317,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 12:00:00.000000",
+ "modified": "2026-12-23 14:45:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Talent",
  "name": "LinkedIn Applicant",

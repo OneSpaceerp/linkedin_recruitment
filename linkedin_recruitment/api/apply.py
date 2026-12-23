@@ -32,11 +32,11 @@ def start(job):
 @rate_limit(limit=10, seconds=3600)
 def submit(job, token, phone=None, cover_letter=None, file_name=None, file_data=None, consent=0,
            applicant_name=None, email=None, residence=None, expected_salary=None, years_experience=None,
-           experience=None):
+           notice_period_days=None, experience=None):
     """Create the application for the signed-in LinkedIn member. Returns {created, reference}.
 
     Every question is required: full name, email, mobile, place of residence, expected salary,
-    total years of experience, one to three previous companies (company, from, to or present)
+    total years of experience, notice period, one to three previous companies (company, from, to or present)
     and the CV. The browser checks them too, but this is the check that counts.
     """
     identity = oauth.get_identity(token)
@@ -49,7 +49,8 @@ def submit(job, token, phone=None, cover_letter=None, file_name=None, file_data=
             experience = []
     questions = applicants.clean_questions({
         "applicant_name": applicant_name, "email": email, "phone": phone, "residence": residence,
-        "expected_salary": expected_salary, "years_experience": years_experience, "experience": experience,
+        "expected_salary": expected_salary, "years_experience": years_experience,
+        "notice_period_days": notice_period_days, "experience": experience,
     })
     if not file_data:
         frappe.throw(_("Please attach your CV."), title=_("Please complete your application"))

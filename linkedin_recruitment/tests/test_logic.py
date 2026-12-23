@@ -613,6 +613,7 @@ class ApplicationAnswerTests(unittest.TestCase):
     GOOD = {
         "applicant_name": "  Omar   Ali ", "email": "Omar@Example.com", "phone": "+20 100 524 9609",
         "residence": "Sheikh Zayed, Giza", "expected_salary": "25,000", "years_experience": "4.5",
+        "notice_period_days": "30",
         "experience": [
             {"company": "Acme", "from_date": "2021-03-01", "to_date": "2023-06-30"},
             {"company": "Nile Pumps", "from_date": "2023-07-01", "is_current": 1},
@@ -639,6 +640,7 @@ class ApplicationAnswerTests(unittest.TestCase):
         self.assertEqual(out["email"], "omar@example.com")
         self.assertEqual(out["expected_salary"], 25000)
         self.assertEqual(out["years_experience"], 4.5)
+        self.assertEqual(out["notice_period_days"], 30)
         self.assertEqual(out["experience"][1]["to_date"], None)
         self.assertEqual(out["experience"][1]["is_current"], 1)
         self.assertEqual(Q.latest_company(out["experience"]), "Nile Pumps")
@@ -646,8 +648,8 @@ class ApplicationAnswerTests(unittest.TestCase):
 
     def test_every_question_is_required(self):
         found = self.problems(applicant_name="", email="", phone="", residence="", expected_salary="",
-                              years_experience="", experience=[])
-        self.assertEqual(len(found), 7)
+                              years_experience="", notice_period_days="", experience=[])
+        self.assertEqual(len(found), 8)
 
     def test_zero_years_is_allowed_but_not_zero_salary(self):
         self.assertEqual(self.clean(years_experience="0")["years_experience"], 0)
@@ -670,3 +672,9 @@ class ApplicationAnswerTests(unittest.TestCase):
                       self.problems(experience=[{"company": "A", "from_date": "2027-01-01", "is_current": 1}]))
         self.assertIn("Company 1: enter the start date.",
                       self.problems(experience=[{"company": "A", "to_date": "2021-01-01"}]))
+
+    def test_notice_period(self):
+        self.assertEqual(self.clean(notice_period_days="0")["notice_period_days"], 0)
+        message = "Enter your notice period in days (0 if you can start now)."
+        for bad in ("-1", "2.5", "400", "abc"):
+            self.assertIn(message, self.problems(notice_period_days=bad))

@@ -262,6 +262,11 @@
 								<input id="li-years" name="years_experience" type="number" inputmode="decimal" min="0" max="60" step="0.5" required>
 							</div>
 						</div>
+						<div class="ap-field">
+							<label for="li-notice">{{ _("Notice period (days)") }}<span class="ap-req" aria-hidden="true">*</span></label>
+							<input id="li-notice" name="notice_period_days" type="number" inputmode="numeric" min="0" max="365" step="1" required aria-describedby="li-notice-hint">
+							<p class="ap-hint" id="li-notice-hint">{{ _("How many days before you can start. Enter 0 if you can start now.") }}</p>
+						</div>
 						<fieldset class="ap-exp" aria-describedby="li-exp-hint">
 							<legend>{{ _("Previous companies") }}<span class="ap-req" aria-hidden="true">*</span></legend>
 							<p class="ap-hint" id="li-exp-hint" style="margin:0 0 12px">{{ _("Your last companies, most recent first: at least one, up to three.") }}</p>
@@ -468,6 +473,7 @@
 			residence: field("li-residence"),
 			expected_salary: field("li-salary"),
 			years_experience: field("li-years"),
+			notice_period_days: field("li-notice"),
 			experience: experience(),
 			cover_letter: field("li-letter"),
 			consent: consent && consent.checked ? 1 : 0

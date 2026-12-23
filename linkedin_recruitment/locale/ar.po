@@ -482,3 +482,15 @@ msgstr "الشركة {0}: تاريخ الانتهاء لا يمكن أن يكو�
 
 msgid "Company {0}: the end date is before the start date."
 msgstr "الشركة {0}: تاريخ الانتهاء قبل تاريخ البداية."
+
+msgid "Notice period (days)"
+msgstr "فترة الإخطار (بالأيام)"
+
+msgid "Notice Period (days)"
+msgstr "فترة الإخطار (بالأيام)"
+
+msgid "How many days before you can start. Enter 0 if you can start now."
+msgstr "كم يوماً تحتاج قبل أن تبدأ؟ أدخل 0 إذا كان يمكنك البدء فوراً."
+
+msgid "Enter your notice period in days (0 if you can start now)."
+msgstr "أدخل فترة الإخطار بالأيام (0 إذا كان يمكنك البدء فوراً)."

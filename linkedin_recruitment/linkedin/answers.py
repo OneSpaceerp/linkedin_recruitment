@@ -15,6 +15,7 @@ MIN_COMPANIES = 1
 MAX_COMPANIES = 3
 MAX_SALARY = 1_000_000_000
 MAX_YEARS = 60
+MAX_NOTICE_DAYS = 365
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE = re.compile(r"^\+?[\d\s\-()./]{6,40}$")
 
@@ -61,6 +62,7 @@ def clean(data, today=None):
     """Normalised answers from the apply form, or AnswerError listing every problem.
 
     data keys: applicant_name, email, phone, residence, expected_salary, years_experience and
+    notice_period_days and
     experience (a list of {company, from_date, to_date, is_current}).
     """
     today = today or date.today()
@@ -89,6 +91,11 @@ def clean(data, today=None):
     if years is None or years < 0 or years > MAX_YEARS:
         errors.append(("Enter your total years of experience as a number.", ()))
     out["years_experience"] = round(years, 1) if years is not None else None
+
+    notice = _number(data.get("notice_period_days"))
+    if notice is None or notice < 0 or notice > MAX_NOTICE_DAYS or notice != int(notice):
+        errors.append(("Enter your notice period in days (0 if you can start now).", ()))
+    out["notice_period_days"] = int(notice) if notice is not None and notice == int(notice) else None
 
     rows = data.get("experience") or []
     if not isinstance(rows, list):
