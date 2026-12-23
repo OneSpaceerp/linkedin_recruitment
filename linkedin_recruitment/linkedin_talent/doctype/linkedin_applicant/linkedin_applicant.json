@@ -26,6 +26,14 @@
   "linkedin_job_posting",
   "external_job_id",
   "applied_at",
+  "questions_section",
+  "residence",
+  "years_experience",
+  "col4",
+  "expected_salary",
+  "latest_company",
+  "experience_section",
+  "experience",
   "application_section",
   "resume",
   "cover_letter",
@@ -168,6 +176,51 @@
    "read_only": 1
   },
   {
+   "fieldname": "questions_section",
+   "fieldtype": "Section Break",
+   "label": "Application Questions"
+  },
+  {
+   "fieldname": "residence",
+   "fieldtype": "Data",
+   "label": "Place of Residence",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "years_experience",
+   "fieldtype": "Float",
+   "label": "Total Years of Experience",
+   "precision": "1",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "col4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "expected_salary",
+   "fieldtype": "Currency",
+   "label": "Expected Salary",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "latest_company",
+   "fieldtype": "Data",
+   "label": "Latest Company",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "experience_section",
+   "fieldtype": "Section Break",
+   "label": ""
+  },
+  {
+   "fieldname": "experience",
+   "fieldtype": "Table",
+   "label": "Work Experience",
+   "options": "LinkedIn Applicant Experience"
+  },
+  {
    "fieldname": "application_section",
    "fieldtype": "Section Break",
    "label": "Application"
@@ -257,7 +310,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-06 12:00:00.000000",
+ "modified": "2026-12-23 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "LinkedIn Talent",
  "name": "LinkedIn Applicant",

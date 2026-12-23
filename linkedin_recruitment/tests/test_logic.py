@@ -602,3 +602,71 @@ class TestImages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApplicationAnswerTests(unittest.TestCase):
+    """The apply page's required questions (linkedin/answers.py)."""
+
+    from datetime import date as _date
+
+    TODAY = _date(2026, 12, 23)
+    GOOD = {
+        "applicant_name": "  Omar   Ali ", "email": "Omar@Example.com", "phone": "+20 100 524 9609",
+        "residence": "Sheikh Zayed, Giza", "expected_salary": "25,000", "years_experience": "4.5",
+        "experience": [
+            {"company": "Acme", "from_date": "2021-03-01", "to_date": "2023-06-30"},
+            {"company": "Nile Pumps", "from_date": "2023-07-01", "is_current": 1},
+        ],
+    }
+
+    def clean(self, **changes):
+        from linkedin_recruitment.linkedin import answers as Q
+
+        return Q.clean({**self.GOOD, **changes}, today=self.TODAY)
+
+    def problems(self, **changes):
+        from linkedin_recruitment.linkedin import answers as Q
+
+        with self.assertRaises(Q.AnswerError) as caught:
+            self.clean(**changes)
+        return [t.format(*a) for t, a in caught.exception.problems]
+
+    def test_good_answers_are_normalised(self):
+        from linkedin_recruitment.linkedin import answers as Q
+
+        out = self.clean()
+        self.assertEqual(out["applicant_name"], "Omar Ali")
+        self.assertEqual(out["email"], "omar@example.com")
+        self.assertEqual(out["expected_salary"], 25000)
+        self.assertEqual(out["years_experience"], 4.5)
+        self.assertEqual(out["experience"][1]["to_date"], None)
+        self.assertEqual(out["experience"][1]["is_current"], 1)
+        self.assertEqual(Q.latest_company(out["experience"]), "Nile Pumps")
+        self.assertEqual(Q.company_list(out["experience"]), "Nile Pumps, Acme")
+
+    def test_every_question_is_required(self):
+        found = self.problems(applicant_name="", email="", phone="", residence="", expected_salary="",
+                              years_experience="", experience=[])
+        self.assertEqual(len(found), 7)
+
+    def test_zero_years_is_allowed_but_not_zero_salary(self):
+        self.assertEqual(self.clean(years_experience="0")["years_experience"], 0)
+        self.assertIn("Enter your expected salary as a number.", self.problems(expected_salary="0"))
+
+    def test_one_to_three_companies(self):
+        row = {"company": "A", "from_date": "2020-01-01", "to_date": "2021-01-01"}
+        self.assertEqual(len(self.clean(experience=[row])["experience"]), 1)
+        self.assertIn("Add at most 3 companies.", self.problems(experience=[row] * 4))
+        # an untouched empty row does not count as a company
+        self.assertIn("Add at least one company you have worked at.",
+                      self.problems(experience=[{"company": "", "from_date": "", "to_date": ""}]))
+
+    def test_dates(self):
+        self.assertIn("Company 1: enter the end date, or tick Present.",
+                      self.problems(experience=[{"company": "A", "from_date": "2020-01-01"}]))
+        self.assertIn("Company 1: the end date is before the start date.",
+                      self.problems(experience=[{"company": "A", "from_date": "2022-01-01", "to_date": "2021-01-01"}]))
+        self.assertIn("Company 1: the start date cannot be in the future.",
+                      self.problems(experience=[{"company": "A", "from_date": "2027-01-01", "is_current": 1}]))
+        self.assertIn("Company 1: enter the start date.",
+                      self.problems(experience=[{"company": "A", "to_date": "2021-01-01"}]))

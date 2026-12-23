@@ -249,6 +249,9 @@ msgstr "ربما تم شغل الوظيفة أو إغلاقها. شكراً لا
 msgid "Sign in with LinkedIn to fill in your name and verified email. You add a CV on the next step."
 msgstr "سجّل الدخول عبر LinkedIn لتعبئة اسمك وبريدك الموثق. ستضيف سيرتك الذاتية في الخطوة التالية."
 
+msgid "Sign in with LinkedIn to fill in your name and verified email. You add your details and CV on the next step."
+msgstr "سجّل الدخول عبر LinkedIn لتعبئة اسمك وبريدك الموثق. ستضيف بياناتك وسيرتك الذاتية في الخطوة التالية."
+
 msgid "We receive only your name, profile photo and email address. We never post to LinkedIn for you."
 msgstr "نحصل فقط على اسمك وصورتك وبريدك الإلكتروني، ولا ننشر أي شيء على LinkedIn نيابة عنك."
 
@@ -347,3 +350,135 @@ msgstr "يمكن أن يحتوي منشور LinkedIn على {0} صورة كحد 
 
 msgid "Not posted. {0}"
 msgstr "لم يُنشر. {0}"
+
+msgid "Answer a few questions and add your CV"
+msgstr "أجب عن بعض الأسئلة وأضف سيرتك الذاتية"
+
+msgid "All fields marked * are required."
+msgstr "كل الحقول المعلّمة بـ * مطلوبة."
+
+msgid "Full name"
+msgstr "الاسم بالكامل"
+
+msgid "Email"
+msgstr "البريد الإلكتروني"
+
+msgid "Mobile number"
+msgstr "رقم الموبايل"
+
+msgid "Where do you live?"
+msgstr "أين تسكن؟"
+
+msgid "City and area, for example Sheikh Zayed, Giza."
+msgstr "المدينة والمنطقة، مثلاً الشيخ زايد، الجيزة."
+
+msgid "Expected monthly salary"
+msgstr "الراتب الشهري المتوقع"
+
+msgid "Total years of experience"
+msgstr "إجمالي سنوات الخبرة"
+
+msgid "Previous companies"
+msgstr "الشركات السابقة"
+
+msgid "Your last companies, most recent first: at least one, up to three."
+msgstr "آخر الشركات التي عملت بها، الأحدث أولاً: شركة واحدة على الأقل وحتى ثلاث شركات."
+
+msgid "+ Add another company"
+msgstr "+ إضافة شركة أخرى"
+
+msgid "Remove"
+msgstr "حذف"
+
+msgid "Company"
+msgstr "الشركة"
+
+msgid "Company {0}"
+msgstr "الشركة {0}"
+
+msgid "From"
+msgstr "من"
+
+msgid "To"
+msgstr "إلى"
+
+msgid "I still work here (Present)"
+msgstr "ما زلت أعمل هنا (حتى الآن)"
+
+msgid "Please attach your CV."
+msgstr "يرجى إرفاق سيرتك الذاتية."
+
+msgid "Please complete your application"
+msgstr "يرجى استكمال طلبك"
+
+msgid "The end date is before the start date."
+msgstr "تاريخ الانتهاء قبل تاريخ البداية."
+
+msgid "Enter your full name."
+msgstr "أدخل اسمك بالكامل."
+
+msgid "Enter a valid email address."
+msgstr "أدخل بريداً إلكترونياً صحيحاً."
+
+msgid "Enter a valid mobile number."
+msgstr "أدخل رقم موبايل صحيحاً."
+
+msgid "Enter where you live."
+msgstr "أدخل مكان سكنك."
+
+msgid "Enter your expected salary as a number."
+msgstr "أدخل الراتب المتوقع كرقم."
+
+msgid "Enter your total years of experience as a number."
+msgstr "أدخل إجمالي سنوات الخبرة كرقم."
+
+msgid "Add at least one company you have worked at."
+msgstr "أضف شركة واحدة على الأقل عملت بها."
+
+msgid "Add at most {0} companies."
+msgstr "أضف {0} شركات كحد أقصى."
+
+msgid "Place of Residence"
+msgstr "مكان السكن"
+
+msgid "Total Years of Experience"
+msgstr "إجمالي سنوات الخبرة"
+
+msgid "Expected Salary"
+msgstr "الراتب المتوقع"
+
+msgid "Latest Company"
+msgstr "آخر شركة"
+
+msgid "Previous Companies"
+msgstr "الشركات السابقة"
+
+msgid "Work Experience"
+msgstr "الخبرات السابقة"
+
+msgid "Application Answers"
+msgstr "إجابات طلب التوظيف"
+
+msgid "Application Questions"
+msgstr "أسئلة طلب التوظيف"
+
+msgid "Present"
+msgstr "حتى الآن"
+
+msgid "Company {0}: enter the company name."
+msgstr "الشركة {0}: أدخل اسم الشركة."
+
+msgid "Company {0}: enter the start date."
+msgstr "الشركة {0}: أدخل تاريخ البداية."
+
+msgid "Company {0}: the start date cannot be in the future."
+msgstr "الشركة {0}: تاريخ البداية لا يمكن أن يكون في المستقبل."
+
+msgid "Company {0}: enter the end date, or tick Present."
+msgstr "الشركة {0}: أدخل تاريخ الانتهاء أو اختر حتى الآن."
+
+msgid "Company {0}: the end date cannot be in the future."
+msgstr "الشركة {0}: تاريخ الانتهاء لا يمكن أن يكون في المستقبل."
+
+msgid "Company {0}: the end date is before the start date."
+msgstr "الشركة {0}: تاريخ الانتهاء قبل تاريخ البداية."

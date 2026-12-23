@@ -75,7 +75,7 @@ before_tests = "linkedin_recruitment.install.after_install"
 # Personal data: applicants who ask to be forgotten are removed with their LinkedIn records
 user_data_fields = [
     {"doctype": "LinkedIn Applicant", "filter_by": "email", "redact_fields": [
-        "applicant_name", "first_name", "last_name", "phone", "location", "profile_url", "member_urn",
+        "applicant_name", "first_name", "last_name", "phone", "location", "residence", "profile_url", "member_urn",
         "cover_letter", "headline", "skills", "work_history", "education", "answers", "resume_url",
         "cover_letter_url", "raw_payload"], "partial": 1},
 ]

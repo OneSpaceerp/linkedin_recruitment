@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
+from linkedin_recruitment.linkedin import answers as Q
 from linkedin_recruitment.linkedin import applications as A
 from linkedin_recruitment.linkedin import constants as C
 from linkedin_recruitment.linkedin import signatures as S
@@ -178,6 +179,8 @@ def upsert_applicant(parsed, source, settings=None, job_opening=None, resume=Non
         "resume_url": parsed.get("resume_url"),
         "cover_letter_url": parsed.get("cover_letter_url"),
     })
+    if parsed.get("questions"):
+        set_questions(applicant, parsed["questions"])
     if not applicant.job_opening:
         applicant.status = "Failed"
         applicant.error_message = _("No Job Opening matches LinkedIn job {0}.").format(parsed.get("external_job_id") or "?")
@@ -292,6 +295,7 @@ def make_job_applicant(applicant, settings=None):
                          ("li_application_id", applicant.job_application_id)):
         if ja.meta.has_field(field):
             ja.set(field, value)
+    copy_questions(applicant, ja, currency=jo.get("currency"))
     ja.flags.ignore_permissions = True
     ja.flags.ignore_mandatory = True
     ja.insert()
@@ -345,7 +349,53 @@ def open_job(job_opening):
     return jo if (cint(jo.publish) or on_linkedin) else None
 
 
-def apply_with_linkedin(identity, job_opening, phone=None, cover_letter=None, resume=None, consent=0):
+def set_questions(applicant, questions):
+    """Store the apply page's answers on the LinkedIn Applicant."""
+    applicant.update({
+        "residence": questions["residence"],
+        "expected_salary": questions["expected_salary"],
+        "years_experience": questions["years_experience"],
+        "latest_company": Q.latest_company(questions["experience"]),
+    })
+    applicant.set("experience", [])
+    for row in questions["experience"]:
+        applicant.append("experience", row)
+
+
+def copy_questions(applicant, ja, currency=None):
+    """Copy the answers to the Job Applicant's own filterable fields (custom fields from install.py)."""
+    if not applicant.get("experience") and not applicant.get("residence"):
+        return
+    values = {
+        "li_residence": applicant.residence,
+        "li_expected_salary": applicant.expected_salary,
+        "li_years_experience": applicant.years_experience,
+        "li_latest_company": applicant.latest_company,
+        "li_companies": Q.company_list([r.as_dict() for r in applicant.experience]),
+    }
+    for field, value in values.items():
+        if ja.meta.has_field(field):
+            ja.set(field, value)
+    if currency and ja.meta.has_field("currency") and not ja.get("currency"):
+        ja.currency = currency
+    if ja.meta.has_field("li_experience"):
+        ja.set("li_experience", [])
+        for row in applicant.experience:
+            ja.append("li_experience", {k: row.get(k) for k in ("company", "from_date", "to_date", "is_current")})
+
+
+def clean_questions(data):
+    """The apply form's answers, checked on the server (every question is required)."""
+    try:
+        return Q.clean(data, today=frappe.utils.getdate())
+    except Q.AnswerError as e:
+        frappe.throw("<br>".join(_(template).format(*args) for template, args in e.problems),
+                     title=_("Please complete your application"))
+
+
+def apply_with_linkedin(identity, job_opening, phone=None, cover_letter=None, resume=None, consent=0, questions=None):
+    """questions: the cleaned answers from clean_questions (name, email, phone, residence,
+    salary, years and companies). Without them only the LinkedIn identity and phone are used."""
     settings = get_settings()
     if not (cint(settings.enabled) and cint(settings.enable_apply_with_linkedin)):
         frappe.throw(_("Applying with LinkedIn is not available."))
@@ -355,18 +405,26 @@ def apply_with_linkedin(identity, job_opening, phone=None, cover_letter=None, re
         frappe.throw(_("This job is no longer open."))
     if not identity.get("email_verified"):
         frappe.throw(_("Your LinkedIn email address is not verified. Verify it on LinkedIn, then try again."))
+    questions = questions or {}
+    member_urn = f"urn:li:person:{identity['sub']}" if identity.get("sub") else ""
+    email = questions.get("email") or identity["email"]
     parsed = {
         "job_application_id": None,
-        "applicant_name": identity.get("name") or identity["email"],
+        "applicant_name": questions.get("applicant_name") or identity.get("name") or identity["email"],
         "first_name": identity.get("first_name"),
         "last_name": identity.get("last_name"),
-        "email": identity["email"],
-        "phone": (phone or "").strip()[:40],
-        "member_urn": f"urn:li:person:{identity['sub']}" if identity.get("sub") else "",
+        "email": email,
+        "phone": (questions.get("phone") or phone or "").strip()[:40],
+        "location": questions.get("residence"),
+        "member_urn": member_urn,
         "cover_letter": (cover_letter or "").strip()[:10000],
+        "questions": questions or None,
     }
-    existing = frappe.db.get_value("LinkedIn Applicant", {"email": parsed["email"], "job_opening": job_opening})
-    if existing:
-        return frappe.get_doc("LinkedIn Applicant", existing), False
+    # one application per person and job: same LinkedIn member, or either email address
+    for filters in ({"member_urn": member_urn} if member_urn else None,
+                    {"email": identity["email"].strip().lower()}, {"email": email}):
+        existing = filters and frappe.db.get_value("LinkedIn Applicant", {**filters, "job_opening": job_opening})
+        if existing:
+            return frappe.get_doc("LinkedIn Applicant", existing), False
     return upsert_applicant(parsed, source="Apply with LinkedIn", settings=settings, job_opening=job_opening,
                             resume=resume), True

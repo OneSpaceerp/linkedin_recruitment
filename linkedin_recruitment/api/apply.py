@@ -3,6 +3,8 @@
 
 """Apply with LinkedIn: candidate sign-in (OpenID Connect) and application submit."""
 
+import json
+
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
@@ -28,13 +30,31 @@ def start(job):
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=10, seconds=3600)
-def submit(job, token, phone=None, cover_letter=None, file_name=None, file_data=None, consent=0):
-    """Create the application for the signed-in LinkedIn member. Returns {created, reference}."""
+def submit(job, token, phone=None, cover_letter=None, file_name=None, file_data=None, consent=0,
+           applicant_name=None, email=None, residence=None, expected_salary=None, years_experience=None,
+           experience=None):
+    """Create the application for the signed-in LinkedIn member. Returns {created, reference}.
+
+    Every question is required: full name, email, mobile, place of residence, expected salary,
+    total years of experience, one to three previous companies (company, from, to or present)
+    and the CV. The browser checks them too, but this is the check that counts.
+    """
     identity = oauth.get_identity(token)
     if not identity:
         frappe.throw(_("Your LinkedIn sign-in expired. Please sign in again."), title=_("Sign in again"))
-    resume = applicants.decode_upload(file_name, file_data) if file_data else None
-    applicant, created = applicants.apply_with_linkedin(identity, job, phone=phone, cover_letter=cover_letter,
-                                                        resume=resume, consent=consent)
+    if isinstance(experience, str):
+        try:
+            experience = json.loads(experience or "[]")
+        except ValueError:
+            experience = []
+    questions = applicants.clean_questions({
+        "applicant_name": applicant_name, "email": email, "phone": phone, "residence": residence,
+        "expected_salary": expected_salary, "years_experience": years_experience, "experience": experience,
+    })
+    if not file_data:
+        frappe.throw(_("Please attach your CV."), title=_("Please complete your application"))
+    resume = applicants.decode_upload(file_name, file_data)
+    applicant, created = applicants.apply_with_linkedin(identity, job, phone=questions["phone"], cover_letter=cover_letter,
+                                                        resume=resume, consent=consent, questions=questions)
     oauth.forget_identity(token)
     return {"created": created, "reference": applicant.job_applicant or applicant.name}

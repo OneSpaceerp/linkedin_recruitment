@@ -51,6 +51,9 @@ def get_context(context):
         "website": settings.brand_website or "",
     }
     context.year = frappe.utils.getdate().year
+    context.today = frappe.utils.today()
+    context.currency = (frappe.db.get_value("Job Opening", jo.name, "currency") if jo else "") or ""
+    context.max_companies = 3
     context.csrf_token = frappe.sessions.get_csrf_token()
     context.metatags = {"title": context.title, "description": jo.job_title if jo else ""}
     return context

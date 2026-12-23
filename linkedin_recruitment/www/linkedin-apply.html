@@ -115,7 +115,7 @@
 	.ap-who span { color: var(--ap-muted); font-size: 14px; word-break: break-all; }
 	.ap-field { margin-bottom: 18px; }
 	.ap-field label { display: block; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; color: var(--ap-ink); }
-	.ap-field input[type=tel], .ap-field textarea, .ap-field input[type=file] {
+	.ap-field :is(input[type=tel], input[type=text], input[type=email], input[type=number], input[type=date]), .ap-field textarea, .ap-field input[type=file] {
 		width: 100%; min-height: 48px; padding: 12px 14px; font: inherit; color: var(--ap-ink);
 		background: var(--ap-field); border: 1px solid var(--ap-line); border-radius: var(--ap-radius);
 	}
@@ -123,6 +123,18 @@
 	.ap-field textarea { min-height: 120px; resize: vertical; }
 	.ap-field input[type=file]::file-selector-button { margin-inline-end: 12px; padding: 8px 14px; border: 1px solid var(--ap-line); border-radius: var(--ap-radius); background: var(--ap-surface); color: var(--ap-ink); font: 600 13px var(--ap-body); cursor: pointer; }
 	.ap-hint { color: var(--ap-muted); font-size: 13px; margin: 6px 0 0; }
+	.ap-field input:disabled { opacity: .55; }
+	.ap-req { color: var(--ap-bad); margin-inline-start: 2px; }
+	.ap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+	@media (max-width: 420px) { .ap-grid { grid-template-columns: 1fr; } }
+	.ap-exp { border: 1px solid var(--ap-line); border-radius: var(--ap-radius); padding: 14px 14px 2px; margin: 0 0 18px; }
+	.ap-exp legend { font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; padding: 0 6px; }
+	.ap-exp-row { border-top: 1px dashed var(--ap-line); padding-top: 14px; margin-top: 4px; }
+	.ap-exp-row:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+	.ap-exp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 600; font-size: 14px; color: var(--ap-muted); }
+	.ap-link-btn { background: none; border: 0; padding: 4px 0; color: var(--ap-brand-text); font: 600 14px var(--ap-body); cursor: pointer; text-decoration: underline; }
+	.ap-link-btn[hidden] { display: none; }
+	.ap-field .ap-check { margin: 0; }
 	.ap-check { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 18px; font-size: 14px; }
 	.ap-check input { width: 22px; height: 22px; margin-top: 1px; flex: none; accent-color: var(--ap-brand); }
 	.ap-privacy { font-size: 13px; color: var(--ap-muted); border-inline-start: 2px solid var(--ap-line); padding-inline-start: 12px; margin: 0 0 20px; }
@@ -203,13 +215,13 @@
 				{% if not identity %}
 				<section class="ap-card" aria-labelledby="ap-signin">
 					<h2 id="ap-signin">{{ _("Apply for this role") }}</h2>
-					<p class="ap-muted">{{ _("Sign in with LinkedIn to fill in your name and verified email. You add a CV on the next step.") }}</p>
+					<p class="ap-muted">{{ _("Sign in with LinkedIn to fill in your name and verified email. You add your details and CV on the next step.") }}</p>
 					<a class="ap-btn ap-btn-linkedin" href="{{ start_url | e }}" rel="nofollow">
 						<img src="{{ logo }}" alt="" aria-hidden="true">{{ _("Sign in with LinkedIn") }}
 					</a>
 					<ol class="ap-steps">
 						<li>{{ _("Sign in with LinkedIn") }}</li>
-						<li>{{ _("Add your phone number and CV") }}</li>
+						<li>{{ _("Answer a few questions and add your CV") }}</li>
 						<li>{{ _("Send application") }}</li>
 					</ol>
 					<p class="ap-muted" style="margin:18px 0 0">{{ _("We receive only your name, profile photo and email address. We never post to LinkedIn for you.") }}</p>
@@ -221,14 +233,69 @@
 						{% if identity.picture %}<img src="{{ identity.picture | e }}" alt="">{% endif %}
 						<div><strong>{{ identity.name | e }}</strong><span>{{ identity.email | e }}</span></div>
 					</div>
-					<form id="li-form" novalidate>
+					<form id="li-form">
+						<p class="ap-hint" style="margin:0 0 16px">{{ _("All fields marked * are required.") }}</p>
 						<div class="ap-field">
-							<label for="li-phone">{{ _("Phone number") }}</label>
-							<input id="li-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40">
+							<label for="li-name">{{ _("Full name") }}<span class="ap-req" aria-hidden="true">*</span></label>
+							<input id="li-name" name="applicant_name" type="text" autocomplete="name" maxlength="140" required value="{{ (identity.name or '') | e }}">
 						</div>
 						<div class="ap-field">
-							<label for="li-cv">{{ _("CV") }}</label>
-							<input id="li-cv" name="cv" type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.txt" aria-describedby="li-cv-hint">
+							<label for="li-email">{{ _("Email") }}<span class="ap-req" aria-hidden="true">*</span></label>
+							<input id="li-email" name="email" type="email" autocomplete="email" maxlength="140" required value="{{ (identity.email or '') | e }}">
+						</div>
+						<div class="ap-field">
+							<label for="li-phone">{{ _("Mobile number") }}<span class="ap-req" aria-hidden="true">*</span></label>
+							<input id="li-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40" minlength="6" required>
+						</div>
+						<div class="ap-field">
+							<label for="li-residence">{{ _("Where do you live?") }}<span class="ap-req" aria-hidden="true">*</span></label>
+							<input id="li-residence" name="residence" type="text" autocomplete="address-level2" maxlength="140" required aria-describedby="li-residence-hint">
+							<p class="ap-hint" id="li-residence-hint">{{ _("City and area, for example Sheikh Zayed, Giza.") }}</p>
+						</div>
+						<div class="ap-grid">
+							<div class="ap-field">
+								<label for="li-salary">{{ _("Expected monthly salary") }}{% if currency %} ({{ currency | e }}){% endif %}<span class="ap-req" aria-hidden="true">*</span></label>
+								<input id="li-salary" name="expected_salary" type="number" inputmode="numeric" min="1" step="any" required>
+							</div>
+							<div class="ap-field">
+								<label for="li-years">{{ _("Total years of experience") }}<span class="ap-req" aria-hidden="true">*</span></label>
+								<input id="li-years" name="years_experience" type="number" inputmode="decimal" min="0" max="60" step="0.5" required>
+							</div>
+						</div>
+						<fieldset class="ap-exp" aria-describedby="li-exp-hint">
+							<legend>{{ _("Previous companies") }}<span class="ap-req" aria-hidden="true">*</span></legend>
+							<p class="ap-hint" id="li-exp-hint" style="margin:0 0 12px">{{ _("Your last companies, most recent first: at least one, up to three.") }}</p>
+							<div id="li-exp-rows"></div>
+							<p style="margin:0 0 12px"><button type="button" class="ap-link-btn" id="li-exp-add">{{ _("+ Add another company") }}</button></p>
+						</fieldset>
+						<template id="li-exp-template">
+							<div class="ap-exp-row">
+								<div class="ap-exp-head"><span class="ap-exp-title"></span><button type="button" class="ap-link-btn ap-exp-remove">{{ _("Remove") }}</button></div>
+								<div class="ap-field">
+									<label>{{ _("Company") }}<span class="ap-req" aria-hidden="true">*</span></label>
+									<input type="text" data-field="company" maxlength="140" required autocomplete="organization">
+								</div>
+								<div class="ap-grid">
+									<div class="ap-field">
+										<label>{{ _("From") }}<span class="ap-req" aria-hidden="true">*</span></label>
+										<input type="date" data-field="from_date" required max="{{ today }}">
+									</div>
+									<div class="ap-field">
+										<label>{{ _("To") }}<span class="ap-req" aria-hidden="true">*</span></label>
+										<input type="date" data-field="to_date" required max="{{ today }}">
+									</div>
+								</div>
+								<div class="ap-field">
+									<label class="ap-check" style="text-transform:none;letter-spacing:0;font-weight:500">
+										<input type="checkbox" data-field="is_current">
+										<span>{{ _("I still work here (Present)") }}</span>
+									</label>
+								</div>
+							</div>
+						</template>
+						<div class="ap-field">
+							<label for="li-cv">{{ _("CV") }}<span class="ap-req" aria-hidden="true">*</span></label>
+							<input id="li-cv" name="cv" type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.txt" required aria-describedby="li-cv-hint">
 							<p class="ap-hint" id="li-cv-hint">{{ _("PDF or Word, up to 5 MB.") }}</p>
 						</div>
 						<div class="ap-field">
@@ -287,8 +354,73 @@
 		size: {{ _("The CV must be smaller than 5 MB.") | tojson }},
 		sending: {{ _("Sending your application...") | tojson }},
 		failed: {{ _("Something went wrong. Please try again.") | tojson }},
-		already: {{ _("You have already applied for this job. We will be in touch.") | tojson }}
+		already: {{ _("You have already applied for this job. We will be in touch.") | tojson }},
+		company: {{ _("Company {0}") | tojson }},
+		order: {{ _("The end date is before the start date.") | tojson }},
+		cv: {{ _("Please attach your CV.") | tojson }}
 	};
+	const MAX_COMPANIES = {{ max_companies | int }};
+	const rows = document.getElementById("li-exp-rows");
+	const template = document.getElementById("li-exp-template");
+	const addButton = document.getElementById("li-exp-add");
+
+	function renumber() {
+		const list = rows.querySelectorAll(".ap-exp-row");
+		list.forEach((row, i) => {
+			row.querySelector(".ap-exp-title").textContent = text.company.replace("{0}", i + 1);
+			row.querySelector(".ap-exp-remove").hidden = list.length === 1;
+			row.querySelectorAll("input").forEach((input) => {
+				input.id = "li-exp-" + i + "-" + input.dataset.field;
+				const label = input.closest(".ap-field").querySelector("label");
+				if (label && input.type !== "checkbox") label.htmlFor = input.id;
+			});
+		});
+		addButton.hidden = list.length >= MAX_COMPANIES;
+	}
+
+	function checkDates(row) {
+		const from = row.querySelector('[data-field="from_date"]');
+		const to = row.querySelector('[data-field="to_date"]');
+		const current = row.querySelector('[data-field="is_current"]').checked;
+		to.disabled = current;
+		to.required = !current;
+		if (current) to.value = "";
+		to.setCustomValidity(!current && from.value && to.value && to.value < from.value ? text.order : "");
+	}
+
+	function addRow() {
+		if (rows.querySelectorAll(".ap-exp-row").length >= MAX_COMPANIES) return;
+		const row = template.content.firstElementChild.cloneNode(true);
+		row.querySelector(".ap-exp-remove").addEventListener("click", () => { row.remove(); renumber(); });
+		row.querySelectorAll('[data-field="from_date"], [data-field="to_date"], [data-field="is_current"]')
+			.forEach((input) => input.addEventListener("change", () => checkDates(row)));
+		rows.appendChild(row);
+		renumber();
+		return row;
+	}
+
+	addButton.addEventListener("click", () => {
+		const row = addRow();
+		if (row) row.querySelector('[data-field="company"]').focus();
+	});
+	addRow();
+
+	function field(id) {
+		return (document.getElementById(id).value || "").trim();
+	}
+
+	function experience() {
+		return Array.from(rows.querySelectorAll(".ap-exp-row")).map((row) => {
+			const value = (field) => row.querySelector('[data-field="' + field + '"]');
+			const current = value("is_current").checked;
+			return {
+				company: value("company").value.trim(),
+				from_date: value("from_date").value,
+				to_date: current ? "" : value("to_date").value,
+				is_current: current ? 1 : 0
+			};
+		});
+	}
 
 	function readFile(file) {
 		return new Promise((resolve, reject) => {
@@ -317,25 +449,32 @@
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		status.classList.remove("is-error");
+		rows.querySelectorAll(".ap-exp-row").forEach(checkDates);
 		const consent = document.getElementById("li-consent");
 		if (consent && !consent.checked) { consent.focus(); return fail(text.consent); }
+		if (!form.reportValidity()) { return; }
 		const file = document.getElementById("li-cv").files[0];
-		if (file && file.size > 5 * 1024 * 1024) { return fail(text.size); }
+		if (!file) { return fail(text.cv); }
+		if (file.size > 5 * 1024 * 1024) { return fail(text.size); }
 
 		button.disabled = true;
 		status.textContent = text.sending;
 		const payload = {
 			job: {{ job.name | tojson }},
 			token: {{ token | tojson }},
-			phone: form.phone.value,
-			cover_letter: form.cover_letter.value,
+			applicant_name: field("li-name"),
+			email: field("li-email"),
+			phone: field("li-phone"),
+			residence: field("li-residence"),
+			expected_salary: field("li-salary"),
+			years_experience: field("li-years"),
+			experience: experience(),
+			cover_letter: field("li-letter"),
 			consent: consent && consent.checked ? 1 : 0
 		};
 		try {
-			if (file) {
-				payload.file_name = file.name;
-				payload.file_data = await readFile(file);
-			}
+			payload.file_name = file.name;
+			payload.file_data = await readFile(file);
 			const response = await fetch("/api/method/linkedin_recruitment.api.apply.submit", {
 				method: "POST",
 				headers: {

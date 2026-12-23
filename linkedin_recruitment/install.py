@@ -107,6 +107,28 @@ def custom_fields():
          "options": "LinkedIn Applicant", "read_only": 1, "no_copy": 1, "insert_after": f"{PREFIX}column"},
         {"fieldname": f"{PREFIX}application_id", "fieldtype": "Data", "label": "LinkedIn Application ID",
          "read_only": 1, "no_copy": 1, "insert_after": f"{PREFIX}applicant"},
+        # answers from the apply page, as their own fields so the list can be filtered by them
+        {"fieldname": f"{PREFIX}answers_section", "fieldtype": "Section Break", "label": "Application Answers",
+         "insert_after": f"{PREFIX}application_id"},
+        {"fieldname": f"{PREFIX}residence", "fieldtype": "Data", "label": "Place of Residence",
+         "in_standard_filter": 1, "insert_after": f"{PREFIX}answers_section"},
+        {"fieldname": f"{PREFIX}years_experience", "fieldtype": "Float", "label": "Total Years of Experience",
+         "precision": "1", "in_standard_filter": 1, "in_list_view": 1, "insert_after": f"{PREFIX}residence"},
+        {"fieldname": f"{PREFIX}expected_salary", "fieldtype": "Currency", "label": "Expected Salary",
+         "options": "currency", "in_standard_filter": 1, "in_list_view": 1,
+         "insert_after": f"{PREFIX}years_experience"},
+        {"fieldname": f"{PREFIX}answers_column", "fieldtype": "Column Break",
+         "insert_after": f"{PREFIX}expected_salary"},
+        {"fieldname": f"{PREFIX}latest_company", "fieldtype": "Data", "label": "Latest Company",
+         "in_standard_filter": 1, "insert_after": f"{PREFIX}answers_column",
+         "description": "The current company, or the one the applicant left last."},
+        {"fieldname": f"{PREFIX}companies", "fieldtype": "Data", "label": "Previous Companies", "length": 500,
+         "in_standard_filter": 1, "insert_after": f"{PREFIX}latest_company",
+         "description": "Every company from the work experience table, most recent first."},
+        {"fieldname": f"{PREFIX}experience_section", "fieldtype": "Section Break",
+         "insert_after": f"{PREFIX}companies"},
+        {"fieldname": f"{PREFIX}experience", "fieldtype": "Table", "label": "Work Experience",
+         "options": "LinkedIn Applicant Experience", "insert_after": f"{PREFIX}experience_section"},
     ]
     return {"Job Opening": opening, "Job Applicant": applicant}
 
